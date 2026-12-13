@@ -83,6 +83,10 @@ export default function RootLayout({ children }) {
     <html lang="en" data-scroll-behavior="smooth">
       <head>
         <meta name="google-adsense-account" content="ca-pub-4221836327334303" />
+        <meta
+          name="google-site-verification"
+          content="-OIGx2pUfcKWtUAd50NDRomMg5z61rtLneBGwOugD0E"
+        />
 
         <Script
           id="google-adsense"
