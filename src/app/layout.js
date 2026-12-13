@@ -1,4 +1,5 @@
 ﻿import "./globals.css";
+import Script from "next/script";
 import SiteChrome from "@/components/layout/SiteChrome";
 import QueryProvider from "@/providers/QueryProvider";
 import { getPublicSeoSettings, getSiteUrl } from "@/lib/seo-settings";
@@ -80,6 +81,16 @@ export async function generateMetadata() {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
+      <head>
+        <Script
+          id="google-adsense"
+          async
+          strategy="beforeInteractive"
+          crossOrigin="anonymous"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
+        />
+      </head>
+
       <body>
         <QueryProvider>
           <SiteChrome>{children}</SiteChrome>
