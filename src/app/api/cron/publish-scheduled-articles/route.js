@@ -5,9 +5,6 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createNotificationSafely } from "@/features/notifications/services/notification.service";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 function isAuthorizedCronRequest(request, secret) {
   const authorization = request.headers.get("authorization");
 
