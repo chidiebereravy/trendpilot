@@ -87,17 +87,17 @@ export default function RootLayout({ children }) {
           name="google-site-verification"
           content="-OIGx2pUfcKWtUAd50NDRomMg5z61rtLneBGwOugD0E"
         />
-
-        <Script
-          id="google-adsense"
-          async
-          strategy="beforeInteractive"
-          crossOrigin="anonymous"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
-        />
       </head>
 
       <body>
+        <Script
+          id="google-adsense"
+          async
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
+        />
+
         <QueryProvider>
           <SiteChrome>{children}</SiteChrome>
         </QueryProvider>

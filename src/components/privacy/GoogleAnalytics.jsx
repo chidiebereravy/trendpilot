@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -21,6 +21,7 @@ export default function GoogleAnalytics() {
   );
 
   const [scriptReady, setScriptReady] = useState(false);
+  const previousPageRef = useRef(null);
 
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const isValidMeasurementId = /^G-[A-Z0-9]+$/i.test(measurementId || "");
@@ -29,9 +30,9 @@ export default function GoogleAnalytics() {
 
   useEffect(() => {
     if (
+      analyticsConsent === null ||
       !scriptReady ||
-      typeof window.gtag !== "function" ||
-      analyticsConsent === null
+      typeof window.gtag !== "function"
     ) {
       return;
     }
@@ -48,16 +49,23 @@ export default function GoogleAnalytics() {
       !scriptReady ||
       typeof window.gtag !== "function"
     ) {
+      previousPageRef.current = null;
       return;
     }
 
     const pagePath = `${pathname}${queryString ? `?${queryString}` : ""}`;
+    const pageLocation = `${window.location.origin}${pagePath}`;
 
     window.gtag("event", "page_view", {
-      page_location: `${window.location.origin}${pagePath}`,
+      page_location: pageLocation,
       page_path: pagePath,
       page_title: document.title,
+      ...(previousPageRef.current
+        ? { page_referrer: previousPageRef.current }
+        : {}),
     });
+
+    previousPageRef.current = pageLocation;
   }, [
     analyticsConsent,
     isValidMeasurementId,
@@ -75,16 +83,17 @@ export default function GoogleAnalytics() {
       <Script id="google-analytics-init" strategy="afterInteractive">
         {`
           window.dataLayer = window.dataLayer || [];
+
           window.gtag = function() {
             window.dataLayer.push(arguments);
           };
+
           window.gtag("consent", "default", {
             analytics_storage: "denied"
           });
-          window.gtag("consent", "update", {
-            analytics_storage: "granted"
-          });
+
           window.gtag("js", new Date());
+
           window.gtag("config", "${measurementId}", {
             send_page_view: false
           });
