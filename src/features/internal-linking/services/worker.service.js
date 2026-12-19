@@ -2,7 +2,10 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { OpenAIProviderError, generateInternalLinkProposals } from "@/features/internal-linking/providers/openai.provider";
+import {
+  OpenAIProviderError,
+  generateInternalLinkProposals,
+} from "@/features/internal-linking/providers/openai.provider";
 import {
   getInternalLinkCandidateContext,
   getInternalLinkIncomingCandidateContext,
@@ -124,48 +127,39 @@ function getSafeErrorMessage(error) {
 }
 
 async function renewLease(supabase, job) {
-  const { data, error } = await supabase.rpc(
-    "renew_internal_link_job_lease",
-    {
-      p_job_id: job.job_id,
-      p_lock_token: job.lock_token,
-      p_worker_id: WORKER_ID,
-      p_lease_seconds: LEASE_SECONDS,
-    },
-  );
+  const { data, error } = await supabase.rpc("renew_internal_link_job_lease", {
+    p_job_id: job.job_id,
+    p_lock_token: job.lock_token,
+    p_worker_id: WORKER_ID,
+    p_lease_seconds: LEASE_SECONDS,
+  });
 
-  if (
-    error ||
-    typeof data !== "string" ||
-    !Number.isFinite(Date.parse(data))
-  ) {
+  if (error || typeof data !== "string" || !Number.isFinite(Date.parse(data))) {
     throw new LeaseLostError();
   }
 }
 
-async function persistProposals({
-  supabase,
-  job,
-  sourceArticle,
-  accepted,
-}) {
+async function persistProposals({ supabase, job, sourceArticle, accepted }) {
   let createdOrReused = 0;
 
   for (const proposal of accepted) {
     await renewLease(supabase, job);
 
-    const { error } = await supabase.rpc("create_internal_link_proposal", {
-      p_job_id: job.job_id,
-      p_lock_token: job.lock_token,
-      p_worker_id: WORKER_ID,
-      p_source_article_id: proposal.source_article_id,
-      p_target_article_id: proposal.target_article_id,
-      p_source_block_id: proposal.source_block_id,
-      p_anchor_text: proposal.anchor_text,
-      p_rationale: proposal.rationale,
-      p_confidence: proposal.confidence,
-      p_source_content_hash: sourceArticle.content_hash,
-    });
+    const { data, error } = await supabase.rpc(
+      "create_internal_link_proposal",
+      {
+        p_job_id: job.job_id,
+        p_lock_token: job.lock_token,
+        p_worker_id: WORKER_ID,
+        p_source_article_id: proposal.source_article_id,
+        p_target_article_id: proposal.target_article_id,
+        p_source_block_id: proposal.source_block_id,
+        p_anchor_text: proposal.anchor_text,
+        p_rationale: proposal.rationale,
+        p_confidence: proposal.confidence,
+        p_source_content_hash: sourceArticle.content_hash,
+      },
+    );
 
     if (error) {
       const failure = new Error(
@@ -193,11 +187,7 @@ async function persistProposals({
   return createdOrReused;
 }
 
-async function generateAndValidate({
-  sourceArticle,
-  candidates,
-  paragraphs,
-}) {
+async function generateAndValidate({ sourceArticle, candidates, paragraphs }) {
   if (candidates.length === 0 || paragraphs.length === 0) {
     return { accepted: [], rejected: [] };
   }
@@ -319,11 +309,7 @@ async function enqueueIncomingJobs(supabase, job) {
     throw failure;
   }
 
-  if (
-    !Number.isInteger(data) ||
-    data < 0 ||
-    data > sources.length
-  ) {
+  if (!Number.isInteger(data) || data < 0 || data > sources.length) {
     throw new PermanentWorkerError(
       "Incoming-job enqueue returned an invalid job count.",
     );
@@ -390,7 +376,10 @@ async function handleJobFailure(supabase, job, error) {
       data.length !== 1 ||
       !["queued", "failed"].includes(data[0]?.job_status)
     ) {
-      console.error("Internal-link job retry RPC returned an invalid response:", data);
+      console.error(
+        "Internal-link job retry RPC returned an invalid response:",
+        data,
+      );
       throw new Error("Unable to confirm the internal-link job retry status.");
     }
 
@@ -411,7 +400,10 @@ async function handleJobFailure(supabase, job, error) {
   );
 
   if (failError || failed !== true) {
-    console.error("Internal-link permanent failure RPC failed:", { error: failError, returned: failed });
+    console.error("Internal-link permanent failure RPC failed:", {
+      error: failError,
+      returned: failed,
+    });
     throw new Error("Unable to mark the internal-link job as failed.");
   }
 
@@ -500,10 +492,14 @@ export async function processInternalLinkQueue() {
       };
     }
 
+    const providerError = error?.details ? error : error?.cause;
+
     console.error("Internal-link job processing failed:", {
       jobId: job.job_id,
       jobType: job.job_type,
       code: error?.code ?? null,
+      status: providerError?.status ?? null,
+      upstreamCode: providerError?.details?.upstreamCode ?? null,
       message: getSafeErrorMessage(error),
     });
 
@@ -517,6 +513,3 @@ export async function processInternalLinkQueue() {
     };
   }
 }
-
-
-

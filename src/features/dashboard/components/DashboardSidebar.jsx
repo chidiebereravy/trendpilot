@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Mail } from "lucide-react";
 import TrendPilotLogo from "@/components/layout/TrendPilotLogo";
+import { Network } from "lucide-react";
 
 const navigation = [
   {
@@ -116,6 +117,12 @@ const navigation = [
         label: "Reports",
         href: "/dashboard/reports",
         icon: FileBarChart,
+        roles: ["admin", "editor"],
+      },
+      {
+        label: "Internal links",
+        href: "/dashboard/internal-links",
+        icon: Network,
         roles: ["admin", "editor"],
       },
     ],
@@ -233,7 +240,6 @@ export default function DashboardSidebar({
             aria-label="TrendPilot dashboard home"
             className="flex min-w-0 items-center gap-3"
           >
-            
             <TrendPilotLogo isText={false} />
           </Link>
 
