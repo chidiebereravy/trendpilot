@@ -1,9 +1,10 @@
 ﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    {
+  "schedules": {
+    "process-internal-links": {
       "path": "/api/cron/process-internal-links",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
