@@ -3,9 +3,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import {
-  OpenAIProviderError,
+  GeminiProviderError,
   generateInternalLinkProposals,
-} from "@/features/internal-linking/providers/openai.provider";
+} from "@/features/internal-linking/providers/gemini.provider";
 import {
   getInternalLinkCandidateContext,
   getInternalLinkIncomingCandidateContext,
@@ -65,7 +65,7 @@ function getIncomingJobLimit() {
 }
 
 function isRetryableError(error) {
-  if (error instanceof OpenAIProviderError) return error.retryable;
+  if (error instanceof GeminiProviderError) return error.retryable;
   if (error instanceof PermanentWorkerError) return false;
   if (error instanceof LeaseLostError) return false;
 
