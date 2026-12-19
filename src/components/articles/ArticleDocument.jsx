@@ -61,7 +61,11 @@ function renderMarks(children, marks = [], key = "text") {
 
         if (
           typeof href !== "string" ||
-          (!(href.startsWith("/") && !href.startsWith("//")) &&
+          !href.trim() ||
+          /[\u0000-\u001F\u007F]/.test(href) ||
+          (href.startsWith("/") &&
+            (href.startsWith("//") || href.includes("\\"))) ||
+          (!href.startsWith("/") &&
             !/^https?:\/\//i.test(href) &&
             !/^mailto:/i.test(href))
         ) {
@@ -129,6 +133,7 @@ function renderTable(node, key) {
                 return (
                   <Cell
                     key={`${key}-cell-${rowIndex}-${cellIndex}`}
+                    scope={isHeader ? "col" : undefined}
                     colSpan={cell.attrs?.colspan || 1}
                     rowSpan={cell.attrs?.rowspan || 1}
                     className={
@@ -277,8 +282,16 @@ function renderNode(node, key) {
           <Image
             src={src}
             alt={node.attrs?.alt || ""}
-            width={1600}
-            height={1000}
+            width={
+              Number.isInteger(node.attrs?.width) && node.attrs.width > 0
+                ? node.attrs.width
+                : 1600
+            }
+            height={
+              Number.isInteger(node.attrs?.height) && node.attrs.height > 0
+                ? node.attrs.height
+                : 1000
+            }
             sizes="(max-width: 768px) 100vw, 768px"
             className="h-auto max-h-[650px] w-full rounded-sm object-contain"
           />

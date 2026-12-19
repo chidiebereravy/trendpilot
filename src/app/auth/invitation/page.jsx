@@ -17,7 +17,7 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 function InvitationLoading() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4 py-12">
       <section
         className="w-full max-w-md animate-pulse rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
         aria-label="Loading invitation"
@@ -28,7 +28,7 @@ function InvitationLoading() {
         <div className="mt-2 h-4 w-4/5 rounded bg-slate-100" />
         <div className="mt-8 h-11 w-full rounded-lg bg-slate-200" />
       </section>
-    </main>
+    </div>
   );
 }
 

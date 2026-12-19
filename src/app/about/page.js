@@ -60,6 +60,7 @@ export const metadata = {
     title: "About TrendPilot",
     description:
       "Navigate ideas. Discover opportunities. Explore knowledge and perspectives that matter.",
+    url: "/about",
     type: "website",
   },
 };

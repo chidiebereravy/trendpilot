@@ -112,14 +112,30 @@ const tiptapNodeSchema = z.lazy(() =>
 );
 
 function isSafeLink(value) {
-  if (typeof value !== "string" || !value.trim()) return false;
+  if (typeof value !== "string") return false;
 
-  if (value.startsWith("/") && !value.startsWith("//")) {
-    return true;
+  const href = value.trim();
+
+  if (!href || /[\u0000-\u001F\u007F]/.test(href)) {
+    return false;
+  }
+
+  if (href.startsWith("/")) {
+    if (href.startsWith("//") || href.includes("\\")) {
+      return false;
+    }
+
+    try {
+      const url = new URL(href, "https://trendpilot.invalid");
+
+      return url.origin === "https://trendpilot.invalid";
+    } catch {
+      return false;
+    }
   }
 
   try {
-    const url = new URL(value);
+    const url = new URL(href);
 
     return ["http:", "https:", "mailto:"].includes(url.protocol);
   } catch {
@@ -330,39 +346,6 @@ const articleFields = {
     "The focus keyword must not exceed 100 characters.",
   ),
 
-  canonicalUrl: z
-    .string()
-    .trim()
-    .max(2048, "The canonical URL is too long.")
-    .regex(
-      /^https?:\/\/\S+$/i,
-      "The canonical URL must be a valid HTTP or HTTPS URL.",
-    )
-    .superRefine((value, context) => {
-      try {
-        const url = new URL(value);
-
-        if (
-          !["http:", "https:"].includes(url.protocol) ||
-          !url.hostname ||
-          url.username ||
-          url.password
-        ) {
-          context.addIssue({
-            code: "custom",
-            message: "Enter a valid HTTP or HTTPS canonical URL.",
-          });
-        }
-      } catch {
-        context.addIssue({
-          code: "custom",
-          message: "Enter a valid absolute canonical URL.",
-        });
-      }
-    })
-    .nullable()
-    .optional(),
-
   noIndex: z.boolean(),
 
   scheduledAt: z.string().datetime({ offset: true }).nullable().optional(),
@@ -391,7 +374,6 @@ export const updateArticleSchema = z
     seoTitle: articleFields.seoTitle,
     seoDescription: articleFields.seoDescription,
     focusKeyword: articleFields.focusKeyword,
-    canonicalUrl: articleFields.canonicalUrl,
     noIndex: articleFields.noIndex.optional(),
     scheduledAt: articleFields.scheduledAt,
   })
@@ -414,4 +396,12 @@ export const articleListFiltersSchema = z.object({
     .enum(["created_at", "updated_at", "published_at"])
     .default("updated_at"),
   order: z.enum(["asc", "desc"]).default("desc"),
+});
+
+export const articleLinkSearchSchema = z.object({
+  search: z
+    .string()
+    .trim()
+    .min(2, "Enter at least two characters to search.")
+    .max(100, "Search must not exceed 100 characters."),
 });

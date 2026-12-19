@@ -13,42 +13,19 @@ import ArticleDocument from "@/components/articles/ArticleDocument";
 import PublicCommentThread from "@/features/comments/components/PublicCommentThread";
 import { getPublicAffiliatePlacements } from "@/lib/public-affiliate";
 import {
+  getCategoryDescendantMicroIds,
+  getCategoryPathname,
   getPublishedArticleBySlug,
   getPublishedArticles,
+  getPublishedCategories,
 } from "@/lib/public-content";
 import { formatDate, formatReadingTime } from "@/lib/utils";
 
 function getArticleCanonicalUrl(article) {
-  const siteUrl = getSiteUrl();
-
-  const fallbackUrl = new URL(
+  return new URL(
     `/articles/${encodeURIComponent(article.slug)}`,
-    `${siteUrl}/`,
+    `${getSiteUrl()}/`,
   ).toString();
-
-  if (
-    typeof article.canonical_url !== "string" ||
-    !article.canonical_url.trim()
-  ) {
-    return fallbackUrl;
-  }
-
-  try {
-    const canonicalUrl = new URL(article.canonical_url.trim());
-
-    if (
-      !["http:", "https:"].includes(canonicalUrl.protocol) ||
-      !canonicalUrl.hostname ||
-      canonicalUrl.username ||
-      canonicalUrl.password
-    ) {
-      return fallbackUrl;
-    }
-
-    return canonicalUrl.toString();
-  } catch {
-    return fallbackUrl;
-  }
 }
 
 function getArticleFaqItems(content) {
@@ -79,13 +56,47 @@ async function getArticlePageData(slug) {
 
   if (!article) return null;
 
+  const categories = await getPublishedCategories();
+
+  const immediateSubcategory =
+    article.category?.level === "micro"
+      ? categories.find(
+          (category) =>
+            category.id === article.category.parent_id &&
+            category.level === "subcategory",
+        )
+      : article.category?.level === "subcategory"
+        ? article.category
+        : null;
+
+  const relatedCategoryIds = immediateSubcategory
+    ? [
+        ...new Set([
+          article.category_id,
+          ...getCategoryDescendantMicroIds(immediateSubcategory, categories),
+        ]),
+      ]
+    : [article.category_id];
+
   const relatedResults = await getPublishedArticles({
-    limit: 6,
-    categoryIds: [article.category_id],
+    limit: 24,
+    categoryIds: relatedCategoryIds,
   });
 
   const relatedArticles = relatedResults
     .filter((item) => item.id !== article.id)
+    .sort((a, b) => {
+      const aSameCategory = a.category_id === article.category_id;
+      const bSameCategory = b.category_id === article.category_id;
+
+      if (aSameCategory !== bSameCategory) {
+        return aSameCategory ? -1 : 1;
+      }
+
+      return (
+        new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
+      );
+    })
     .slice(0, 3);
 
   return { article, relatedArticles };
@@ -111,6 +122,18 @@ export async function generateMetadata({ params }) {
 
   const canonical = getArticleCanonicalUrl(article);
 
+  const socialImage = article.imageUrl || settings.default_social_image_url;
+  const socialImages = socialImage
+    ? [
+        {
+          url: socialImage,
+          alt: article.imageUrl ? article.title : settings.site_name,
+          width: 1200,
+          height: 630,
+        },
+      ]
+    : undefined;
+
   const shouldIndex = settings.search_indexing_enabled && !article.no_index;
 
   return {
@@ -121,7 +144,7 @@ export async function generateMetadata({ params }) {
 
     robots: {
       index: shouldIndex,
-      follow: shouldIndex ? true : false,
+      follow: true,
     },
 
     openGraph: {
@@ -131,23 +154,14 @@ export async function generateMetadata({ params }) {
       url: canonical,
       siteName: settings.site_name,
       publishedTime: article.published_at,
-      images: article.imageUrl
-        ? [
-            {
-              url: article.imageUrl,
-              alt: article.title,
-              width: 1200,
-              height: 630,
-            },
-          ]
-        : undefined,
+      images: socialImages,
     },
 
     twitter: {
-      card: article.imageUrl ? "summary_large_image" : "summary",
+      card: socialImage ? "summary_large_image" : "summary",
       title,
       description,
-      images: article.imageUrl ? [article.imageUrl] : undefined,
+      images: socialImage ? [socialImage] : undefined,
     },
   };
 }
@@ -190,6 +204,8 @@ async function ArticleContent({ params }) {
     description: article.excerptText,
     datePublished: article.published_at,
     dateModified: article.updated_at || article.published_at,
+    inLanguage: "en",
+    url: canonicalUrl,
 
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -198,10 +214,13 @@ async function ArticleContent({ params }) {
 
     image: article.imageUrl ? [article.imageUrl] : undefined,
 
-    author: {
-      "@type": "Organization",
-      name: settings.site_name,
-    },
+    author: article.author?.name
+      ? {
+          "@type": "Person",
+          name: article.author.name,
+        }
+      : undefined,
+
     publisher: {
       "@type": "Organization",
       name: settings.site_name,
@@ -225,6 +244,41 @@ async function ArticleContent({ params }) {
       }
     : null;
 
+  const breadcrumbItems = [
+    {
+      name: "Home",
+      url: new URL("/", `${getSiteUrl()}/`).toString(),
+    },
+    {
+      name: "Articles",
+      url: new URL("/articles", `${getSiteUrl()}/`).toString(),
+    },
+    ...article.categoryPath.map((category, index) => ({
+      name: category.name,
+      url: new URL(
+        getCategoryPathname(
+          article.categoryPath.slice(0, index + 1).map((item) => item.slug),
+        ),
+        `${getSiteUrl()}/`,
+      ).toString(),
+    })),
+    {
+      name: article.title,
+      url: canonicalUrl,
+    },
+  ];
+
+  const breadcrumbStructuredData = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbItems.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+
   return (
     <>
       <script
@@ -243,67 +297,123 @@ async function ArticleContent({ params }) {
         />
       )}
 
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbStructuredData).replace(
+            /</g,
+            "\\u003c",
+          ),
+        }}
+      />
+
       <article className="bg-white">
-        <header className="border-b border-[#e9e7e2] bg-[#faf9f6]">
-          <div className="container-main py-12 sm:py-16 lg:py-20">
-            <nav
-              aria-label="Breadcrumb"
-              className="mb-9 flex flex-wrap items-center gap-2 text-sm text-gray-500"
-            >
-              <Link href="/" className="transition-colors hover:text-[#b99658]">
-                Home
-              </Link>
-
-              <span aria-hidden="true">/</span>
-
-              <Link
-                href="/articles"
-                className="transition-colors hover:text-[#b99658]"
+        <header className="relative overflow-hidden border-b border-[#e8e3d9] bg-[#faf9f6]">
+          <div className="container-main py-10 sm:py-14 lg:py-20">
+            <div className="mx-auto max-w-5xl">
+              {/* Breadcrumb navigation */}
+              <nav
+                aria-label="Breadcrumb"
+                className="mb-10 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-medium text-[#858585] sm:mb-12"
               >
-                Articles
-              </Link>
+                <Link
+                  href="/"
+                  className="transition-colors hover:text-[#b99658]"
+                >
+                  Home
+                </Link>
 
-              {article.categoryPath.map((category) => (
-                <span key={category.id} className="flex items-center gap-2">
-                  <span aria-hidden="true">/</span>
+                <span aria-hidden="true" className="text-[#c4bba9]">
+                  /
+                </span>
+
+                <Link
+                  href="/articles"
+                  className="transition-colors hover:text-[#b99658]"
+                >
+                  Articles
+                </Link>
+
+                {article.categoryPath.map((category, index) => (
+                  <span key={category.id} className="flex items-center gap-2">
+                    <span aria-hidden="true" className="text-[#c4bba9]">
+                      /
+                    </span>
+                    <Link
+                      href={getCategoryPathname(
+                        article.categoryPath
+                          .slice(0, index + 1)
+                          .map((item) => item.slug),
+                      )}
+                      className="transition-colors hover:text-[#b99658]"
+                    >
+                      {category.name}
+                    </Link>
+                  </span>
+                ))}
+              </nav>
+
+              <div className="mx-auto max-w-4xl">
+                {/* Article category */}
+                {article.category && (
                   <Link
                     href={article.categoryUrl}
-                    className="transition-colors hover:text-[#b99658]"
+                    className="mb-7 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] text-[#a78348] uppercase transition-colors hover:text-[#14243d]"
                   >
-                    {category.name}
+                    <span className="h-[2px] w-7 bg-[#b99658]" />
+                    {article.category.name}
                   </Link>
-                </span>
-              ))}
-            </nav>
+                )}
 
-            <div className="mx-auto max-w-4xl">
-              {article.category && (
-                <Link
-                  href={article.categoryUrl}
-                  className="mb-6 inline-flex rounded-full border border-[#e6dfd1] bg-white px-4 py-2 text-xs font-semibold tracking-[0.14em] text-[#9b7842] uppercase transition-colors hover:bg-[#f8f6f1]"
-                >
-                  {article.category.name}
-                </Link>
-              )}
+                {/* Article headline */}
+                <h1 className="max-w-4xl font-serif text-[2.35rem] leading-[1.12] font-bold tracking-[-0.035em] text-[#14243d] sm:text-5xl lg:text-[4.25rem]">
+                  {article.title}
+                </h1>
 
-              <h1 className="mb-6 font-serif text-4xl leading-[1.12] font-bold tracking-tight text-[#14243d] sm:text-5xl lg:text-6xl">
-                {article.title}
-              </h1>
+                {/* Publication information */}
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#e8e3d9] pt-6 text-[13px] text-[#77736c] sm:mt-10">
+                  {article.author?.name && (
+                    <>
+                      <span>
+                        By{" "}
+                        <span className="font-semibold text-[#14243d]">
+                          {article.author.name}
+                        </span>
+                      </span>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-gray-500">
-                <span className="inline-flex items-center gap-2">
-                  <CalendarDays size={16} />
-                  <time dateTime={article.published_at}>
-                    {formatDate(article.published_at)}
-                  </time>
-                </span>
+                      <span
+                        aria-hidden="true"
+                        className="hidden h-1 w-1 rounded-full bg-[#c4a16a] sm:block"
+                      />
+                    </>
+                  )}
+                  <span className="inline-flex items-center gap-2">
+                    <CalendarDays size={15} className="text-[#b99658]" />
+                    <time dateTime={article.published_at}>
+                      {formatDate(article.published_at)}
+                    </time>
+                  </span>
 
-                <span className="inline-flex items-center gap-2">
-                  <Clock3 size={16} />
-                  {formatReadingTime(article.readingTime)}
-                </span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-1 w-1 rounded-full bg-[#c4a16a] sm:block"
+                  />
+
+                  <span className="inline-flex items-center gap-2">
+                    <Clock3 size={15} className="text-[#b99658]" />
+                    {formatReadingTime(article.readingTime)}
+                  </span>
+                </div>
+
+                {/* Sharing controls */}
+                <div className="mt-5">
+                  <ArticleShareButton
+                    title={article.title}
+                    url={canonicalUrl}
+                    imageUrl={article.imageUrl}
+                  />
+                </div>
               </div>
-              <ArticleShareButton title={article.title} url={canonicalUrl} />
             </div>
           </div>
         </header>
@@ -374,8 +484,6 @@ async function ArticleContent({ params }) {
 
       <AdPlacement placementKey="article_bottom" />
 
-      <PublicCommentThread articleSlug={article.slug} />
-
       {relatedArticles.length > 0 && (
         <section className="border-t border-[#e9e7e2] bg-[#faf9f6]">
           <div className="container-main py-16 sm:py-20">
@@ -407,6 +515,8 @@ async function ArticleContent({ params }) {
           </div>
         </section>
       )}
+
+      <PublicCommentThread articleSlug={article.slug} />
     </>
   );
 }

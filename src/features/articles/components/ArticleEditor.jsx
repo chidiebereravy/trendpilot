@@ -149,7 +149,6 @@ export default function ArticleEditor({ articleId = null }) {
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [focusKeyword, setFocusKeyword] = useState("");
-  const [canonicalUrl, setCanonicalUrl] = useState("");
   const [noIndex, setNoIndex] = useState(false);
   const [scheduledAt, setScheduledAt] = useState("");
   const [activePanel, setActivePanel] = useState("organization");
@@ -190,12 +189,11 @@ export default function ArticleEditor({ articleId = null }) {
 
       setAuthorId(article.author_id ?? "");
       setExistingFeaturedImagePath(article.featured_image_path ?? null);
-      setFeaturedImage(null);
+      setFeaturedImage(article.featured_image ?? null);
 
       setSeoTitle(article.seo_title ?? "");
       setSeoDescription(article.seo_description ?? "");
       setFocusKeyword(article.focus_keyword ?? "");
-      setCanonicalUrl(article.canonical_url ?? "");
       setNoIndex(article.no_index === true);
       setScheduledAt(toDateTimeLocal(article.scheduled_at));
 
@@ -308,7 +306,6 @@ export default function ArticleEditor({ articleId = null }) {
       seoTitle: seoTitle.trim() || null,
       seoDescription: seoDescription.trim() || null,
       focusKeyword: focusKeyword.trim() || null,
-      canonicalUrl: canonicalUrl.trim() || null,
       noIndex,
       scheduledAt:
         targetStatus === "scheduled" && scheduledAt
@@ -602,21 +599,6 @@ export default function ArticleEditor({ articleId = null }) {
                 />
               </Field>
 
-              <Field
-                label="Canonical URL"
-                htmlFor="canonical-url"
-                hint="Optional. Use this when the article's preferred URL is different from its eventual public URL."
-              >
-                <input
-                  id="canonical-url"
-                  type="url"
-                  value={canonicalUrl}
-                  onChange={(event) => setCanonicalUrl(event.target.value)}
-                  placeholder="https://example.com/original-article"
-                  className={inputClass}
-                />
-              </Field>
-
               <label className="flex cursor-pointer items-start gap-3 border border-[#edf0f2] p-4">
                 <input
                   type="checkbox"
@@ -771,10 +753,24 @@ export default function ArticleEditor({ articleId = null }) {
                     />
                   )}
                 </div>
-                <p className="mt-2 truncate text-xs font-semibold text-[#344054]">
-                  {featuredImage?.original_filename ||
-                    "Existing featured image"}
-                </p>
+                <div className="mt-2 space-y-1">
+                  <p className="truncate text-xs font-semibold text-[#344054]">
+                    {featuredImage?.original_filename ||
+                      "Existing featured image"}
+                  </p>
+
+                  {featuredImage?.alt_text && (
+                    <p className="text-xs leading-5 text-gray-500">
+                      <strong>Alt text:</strong> {featuredImage.alt_text}
+                    </p>
+                  )}
+
+                  {featuredImage?.caption && (
+                    <p className="text-xs leading-5 text-gray-500">
+                      <strong>Caption:</strong> {featuredImage.caption}
+                    </p>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => {

@@ -78,16 +78,18 @@ export default async function sitemap() {
   }
 
   const siteUrl = getSiteUrl();
-  const siteOrigin = new URL(siteUrl).origin;
   const supabase = createSupabaseAdminClient();
   const sitemapEntries = [
     {
       url: `${siteUrl}/`,
     },
-    {
-      url: `${siteUrl}/articles`,
-    },
   ];
+
+  if (settings.include_articles) {
+    sitemapEntries.push({
+      url: `${siteUrl}/articles`,
+    });
+  }
 
   let categoryMap = new Map();
 
@@ -95,7 +97,7 @@ export default async function sitemap() {
     const categories = await fetchAllRows(
       supabase
         .from("categories")
-        .select("id, parent_id, slug, status")
+        .select("id, parent_id, slug, status, updated_at, created_at")
         .eq("status", "published")
         .order("id", { ascending: true }),
     );
@@ -114,6 +116,10 @@ export default async function sitemap() {
           url: `${siteUrl}/category/${path
             .map((slug) => encodeURIComponent(slug))
             .join("/")}`,
+          lastModified: getLastModified(
+            category.updated_at,
+            category.created_at,
+          ),
         });
 
         if (sitemapEntries.length >= MAX_SITEMAP_URLS) {
@@ -129,9 +135,7 @@ export default async function sitemap() {
     const articles = await fetchAllRows(
       supabase
         .from("articles")
-        .select(
-          "id, slug, category_id, canonical_url, published_at, updated_at, no_index",
-        )
+        .select("id, slug, category_id, published_at, updated_at, no_index")
         .eq("status", "published")
         .not("published_at", "is", null)
         .lte("published_at", now)
@@ -153,31 +157,7 @@ export default async function sitemap() {
         continue;
       }
 
-      let articleUrl;
-
-      if (article.canonical_url) {
-        try {
-          // Canonical URLs must be absolute HTTP or HTTPS URLs.
-          const canonicalUrl = new URL(article.canonical_url);
-
-          if (
-            !["http:", "https:"].includes(canonicalUrl.protocol) ||
-            !canonicalUrl.hostname ||
-            canonicalUrl.username ||
-            canonicalUrl.password ||
-            canonicalUrl.origin !== siteOrigin
-          ) {
-            continue;
-          }
-
-          articleUrl = canonicalUrl.href;
-        } catch {
-          // Ignore malformed legacy canonical URLs without failing the sitemap.
-          continue;
-        }
-      } else {
-        articleUrl = `${siteUrl}/articles/${encodeURIComponent(article.slug)}`;
-      }
+      const articleUrl = `${siteUrl}/articles/${encodeURIComponent(article.slug)}`;
 
       if (seenUrls.has(articleUrl)) {
         continue;

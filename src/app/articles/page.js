@@ -1,59 +1,116 @@
-﻿import Link from "next/link";
-import { Fragment, Suspense } from "react";
-import { connection } from "next/server";
-import { ArrowRight, BookOpen } from "lucide-react";
-import ArticleCard from "@/components/articles/ArticleCard";
 import AdPlacement from "@/components/advertising/AdPlacement";
-import { getPublicSeoSettings } from "@/lib/seo-settings";
+import ArticleCard from "@/components/articles/ArticleCard";
 import {
-  getPublishedArticles,
+  getPublishedArticlesPage,
   getPublishedCategories,
 } from "@/lib/public-content";
+import { getPublicSeoSettings } from "@/lib/seo-settings";
+import { ArrowRight, BookOpen } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { Fragment, Suspense } from "react";
 
-export async function generateMetadata() {
-  const settings = await getPublicSeoSettings();
+export async function generateMetadata({ searchParams }) {
+  const [settings, resolvedSearchParams] = await Promise.all([
+    getPublicSeoSettings(),
+    searchParams,
+  ]);
+
+  const pageValue = Array.isArray(resolvedSearchParams?.page)
+    ? resolvedSearchParams.page[0]
+    : resolvedSearchParams?.page;
+
+  const parsedPage = Number(pageValue);
+  const page =
+    Number.isSafeInteger(parsedPage) && parsedPage > 1 ? parsedPage : 1;
+
+  const canonical = page > 1 ? `/articles?page=${page}` : "/articles";
+
+  const title =
+    page > 1 ? `Articles and Insights - Page ${page}` : "Articles and Insights";
+
+  const description =
+    "Explore practical guides, thoughtful perspectives and useful insights across business, technology, finance, education, lifestyle and innovation.";
 
   return {
-    title: "Articles and Insights",
-    description:
-      "Explore practical guides, thoughtful perspectives and useful insights across business, technology, finance, education, lifestyle and innovation.",
+    title,
+    description,
 
     alternates: {
-      canonical: "/articles",
+      canonical,
     },
 
     robots: {
       index: settings.search_indexing_enabled,
-      follow: settings.search_indexing_enabled,
+      follow: true,
     },
 
     openGraph: {
       siteName: settings.site_name,
-      title: "Articles and Insights",
-      description:
-        "Explore practical guides, thoughtful perspectives and useful insights across business, technology, finance, education, lifestyle and innovation.",
+      title,
+      description,
+      url: canonical,
     },
   };
 }
 
-async function ArticlesContent() {
+async function ArticlesContent({ searchParams }) {
   await connection();
-  const [articles, categories] = await Promise.all([
-    getPublishedArticles({ limit: 24 }),
+
+  const resolvedSearchParams = await searchParams;
+
+  const pageValue = Array.isArray(resolvedSearchParams?.page)
+    ? resolvedSearchParams.page[0]
+    : resolvedSearchParams?.page;
+
+  const parsedPage = Number(pageValue);
+
+  if (pageValue !== undefined) {
+    if (
+      typeof pageValue !== "string" ||
+      !Number.isSafeInteger(parsedPage) ||
+      parsedPage <= 1
+    ) {
+      redirect("/articles");
+    }
+  }
+
+  const requestedPage =
+    Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const [articleResult, categories] = await Promise.all([
+    getPublishedArticlesPage({
+      page: requestedPage,
+      pageSize: 24,
+    }),
     getPublishedCategories(),
   ]);
+
+  if (requestedPage > articleResult.totalPages) {
+    redirect(
+      articleResult.totalPages > 1
+        ? `/articles?page=${articleResult.totalPages}`
+        : "/articles",
+    );
+  }
+
+  const { articles, total, currentPage, totalPages } = {
+    ...articleResult,
+    currentPage: articleResult.page,
+  };
 
   const broadNiches = categories.filter(
     (category) => category.level === "broad",
   );
 
   return (
-    <main className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white">
       <section
         className="relative isolate overflow-hidden bg-[#101d30] text-white"
         style={{
           backgroundImage:
-            "linear-gradient(90deg, rgba(10, 23, 40, 0.96) 0%, rgba(16, 29, 48, 0.86) 55%, rgba(16, 29, 48, 0.48) 100%), url('/images/trendpilot-hero.png')",
+            "linear-gradient(90deg, rgba(10, 23, 40, 0.96) 0%, rgba(16, 29, 48, 0.86) 55%, rgba(16, 29, 48, 0.48) 100%), url('/images/trendpilot-hero.webp')",
           backgroundPosition: "center",
           backgroundSize: "cover",
         }}
@@ -123,8 +180,7 @@ async function ArticlesContent() {
             </h2>
           </div>
           <p className="text-sm text-gray-500">
-            {articles.length} {articles.length === 1 ? "article" : "articles"}{" "}
-            available
+            {total} {total === 1 ? "article" : "articles"} available
           </p>
         </div>
 
@@ -160,16 +216,61 @@ async function ArticlesContent() {
             </Link>
           </div>
         )}
+
+        {totalPages > 1 && (
+          <nav
+            aria-label="Article pagination"
+            className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#e9e6df] pt-7"
+          >
+            {currentPage > 1 ? (
+              <Link
+                href={
+                  currentPage > 2
+                    ? `/articles?page=${currentPage - 1}`
+                    : "/articles"
+                }
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+              >
+                <ArrowRight size={16} className="rotate-180" />
+                Previous
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-[#b9b9b9]">
+                <ArrowRight size={16} className="rotate-180" />
+                Previous
+              </span>
+            )}
+
+            <span className="text-sm text-[#737987]">
+              Page {currentPage} of {totalPages}
+            </span>
+
+            {currentPage < totalPages ? (
+              <Link
+                href={`/articles?page=${currentPage + 1}`}
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+              >
+                Next
+                <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-[#b9b9b9]">
+                Next
+                <ArrowRight size={16} />
+              </span>
+            )}
+          </nav>
+        )}
       </section>
-    </main>
+    </div>
   );
 }
 
-export default function ArticlesPage() {
+export default function ArticlesPage({ searchParams }) {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-white">
+        <div className="min-h-screen bg-white">
           <div className="container-main py-20">
             <div className="h-10 w-64 animate-pulse rounded-lg bg-slate-100" />
             <div className="mt-4 h-5 w-full max-w-xl animate-pulse rounded bg-slate-100" />
@@ -185,10 +286,10 @@ export default function ArticlesPage() {
               ))}
             </div>
           </div>
-        </main>
+        </div>
       }
     >
-      <ArticlesContent />
+      <ArticlesContent searchParams={searchParams} />
     </Suspense>
   );
 }

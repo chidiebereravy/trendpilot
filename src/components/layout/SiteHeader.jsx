@@ -10,6 +10,7 @@ import TrendPilotLogo from "./TrendPilotLogo";
 
 const navigation = [
   { label: "Home", href: "/" },
+  { label: "Articles", href: "/articles" },
   { label: "Business", href: "/category/business" },
   { label: "Technology", href: "/category/technology" },
   { label: "Finance", href: "/category/finance" },
@@ -106,18 +107,6 @@ export default function SiteHeader() {
 
   const { data: session } = useAuthSession();
   const logout = useLogout();
-
-  {
-    navigation.map((item) => (
-      <NavigationLink
-        key={item.href}
-        item={item}
-        pathname={pathname}
-        mobile
-        onClick={() => setMenuOpen(false)}
-      />
-    ));
-  }
 
   useEffect(() => {
     if (!menuOpen) return undefined;

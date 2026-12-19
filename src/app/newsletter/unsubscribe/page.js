@@ -70,7 +70,7 @@ async function UnsubscribeContent({ searchParams }) {
 
 export default function NewsletterUnsubscribePage({ searchParams }) {
   return (
-    <main className="min-h-[65vh] bg-[#fcfbf9] px-4 py-20 sm:py-28">
+    <div className="min-h-[65vh] bg-[#fcfbf9] px-4 py-20 sm:py-28">
       <Suspense
         fallback={
           <div className="mx-auto max-w-xl border border-[#eeeae2] bg-white p-10 text-center text-sm text-gray-500 shadow-sm">
@@ -80,6 +80,6 @@ export default function NewsletterUnsubscribePage({ searchParams }) {
       >
         <UnsubscribeContent searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }

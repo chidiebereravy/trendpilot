@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
-import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
+import SiteHeader from "@/components/layout/SiteHeader";
 import AnalyticsConsent from "@/components/privacy/AnalyticsConsent";
 import GoogleAnalytics from "@/components/privacy/GoogleAnalytics";
 
@@ -18,6 +18,11 @@ function SiteChromeContent({ children }) {
 
   return (
     <>
+      <script
+        async
+        crossOrigin="anonymous"
+        src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
+      />
       <SiteHeader />
       <main>{children}</main>
       <SiteFooter />

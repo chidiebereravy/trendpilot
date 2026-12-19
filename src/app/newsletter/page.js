@@ -14,6 +14,7 @@ export const metadata = {
     title: "The TrendPilot Newsletter",
     description:
       "Discover useful stories, fresh perspectives and thoughtful insights from TrendPilot.",
+    url: "/newsletter",
     type: "website",
   },
 };

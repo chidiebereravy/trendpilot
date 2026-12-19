@@ -24,3 +24,20 @@ export function useArticle(articleId, options = {}) {
     retry: false,
   });
 }
+
+export function useArticleLinkSearch(search) {
+  const normalizedSearch = search.trim();
+
+  return useQuery({
+    queryKey: articleQueryKeys.linkPicker(normalizedSearch),
+    queryFn: () =>
+      getArticles({
+        mode: "link-picker",
+        search: normalizedSearch,
+      }),
+    enabled: normalizedSearch.length >= 2,
+    staleTime: 30 * 1000,
+    retry: false,
+    select: (result) => result.items ?? [],
+  });
+}

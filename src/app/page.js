@@ -1,5 +1,6 @@
 ﻿import ArticleCard from "@/components/articles/ArticleCard";
 import AdPlacement from "@/components/advertising/AdPlacement";
+import { getPublicSeoSettings } from "@/lib/seo-settings";
 import {
   getPublishedArticles,
   getPublishedCategories,
@@ -14,6 +15,49 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+
+export async function generateMetadata() {
+  const settings = await getPublicSeoSettings();
+
+  const title = "Explore Ideas. Find Your Opportunity.";
+  const description =
+    "Discover practical insights, useful knowledge and emerging opportunities across business, technology, finance, education, lifestyle and innovation.";
+
+  const socialImage = settings.default_social_image_url;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: "/",
+    },
+    robots: {
+      index: settings.search_indexing_enabled,
+      follow: true,
+    },
+    openGraph: {
+      type: "website",
+      siteName: settings.site_name,
+      title,
+      description,
+      url: "/",
+      images: socialImage
+        ? [
+            {
+              url: socialImage,
+              alt: settings.site_name,
+            },
+          ]
+        : undefined,
+    },
+    twitter: {
+      card: socialImage ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: socialImage ? [socialImage] : undefined,
+    },
+  };
+}
 
 const NICHE_PRESENTATION = {
   business: {
@@ -277,12 +321,12 @@ function StoriesGridFallback() {
 
 export default function HomePage() {
   return (
-    <main className="font-sans">
+    <div className="font-sans">
       <section className="relative isolate overflow-hidden bg-[#101d30]">
         <div
           className="absolute inset-0 -z-30 bg-cover bg-center"
           style={{
-            backgroundImage: "url('/images/trendpilot-hero.png')",
+            backgroundImage: "url('/images/trendpilot-hero.webp')",
           }}
         />
         <div className="absolute inset-0 -z-20 bg-[#101d30]/75" />
@@ -409,7 +453,7 @@ export default function HomePage() {
         <div
           className="absolute inset-y-0 right-0 -z-10 hidden w-1/2 bg-cover bg-center opacity-20 md:block"
           style={{
-            backgroundImage: "url('/images/trendpilot-hero.png')",
+            backgroundImage: "url('/images/trendpilot-hero.webp')",
           }}
         />
         <div className="container-main grid gap-10 py-16 sm:py-20 md:grid-cols-2 md:items-center">
@@ -432,7 +476,7 @@ export default function HomePage() {
             <div
               className="absolute inset-0 bg-cover bg-center opacity-45"
               style={{
-                backgroundImage: "url('/images/trendpilot-hero.png')",
+                backgroundImage: "url('/images/trendpilot-hero.webp')",
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-br from-[#101d30]/95 via-[#14243d]/65 to-transparent" />
@@ -488,6 +532,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

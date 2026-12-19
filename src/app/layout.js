@@ -1,5 +1,4 @@
 ﻿import "./globals.css";
-import Script from "next/script";
 import SiteChrome from "@/components/layout/SiteChrome";
 import QueryProvider from "@/providers/QueryProvider";
 import { getPublicSeoSettings, getSiteUrl } from "@/lib/seo-settings";
@@ -50,9 +49,6 @@ export async function generateMetadata() {
       "education",
       "lifestyle",
       "digital magazine",
-      "insights",
-      "broad niches",
-      "micro niches",
     ],
 
     openGraph: {
@@ -73,7 +69,7 @@ export async function generateMetadata() {
 
     robots: {
       index: settings.search_indexing_enabled,
-      follow: settings.search_indexing_enabled,
+      follow: true,
     },
   };
 }
@@ -90,14 +86,6 @@ export default function RootLayout({ children }) {
       </head>
 
       <body>
-        <Script
-          id="google-adsense"
-          async
-          strategy="afterInteractive"
-          crossOrigin="anonymous"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
-        />
-
         <QueryProvider>
           <SiteChrome>{children}</SiteChrome>
         </QueryProvider>

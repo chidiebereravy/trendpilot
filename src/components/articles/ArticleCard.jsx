@@ -4,10 +4,12 @@ import { ArrowUpRight, Clock3 } from "lucide-react";
 import { formatDate, formatReadingTime } from "@/lib/utils";
 
 export default function ArticleCard({ article }) {
+  const articleUrl = `/articles/${article.slug}`;
+
   return (
     <article className="group overflow-hidden rounded-xl border border-[#eeeae2] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl">
       <Link
-        href={`/articles/${article.slug}`}
+        href={articleUrl}
         aria-label={`Read ${article.title}`}
         className="block"
       >
@@ -21,9 +23,11 @@ export default function ArticleCard({ article }) {
               className="object-cover transition duration-700 group-hover:scale-105"
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[#314c6c] to-[#14243d]" />
+            <div className="absolute inset-0 bg-linear-to-br from-[#314c6c] to-[#14243d]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#101d30]/65 to-transparent" />
+
+          <div className="absolute inset-0 bg-linear-to-t from-[#101d30]/65 to-transparent" />
+
           {article.category && (
             <span className="absolute bottom-5 left-5 text-[10px] font-bold tracking-[0.18em] text-white uppercase">
               {article.category.name}
@@ -43,7 +47,7 @@ export default function ArticleCard({ article }) {
         )}
 
         <h2 className="mt-3 text-xl leading-snug font-bold tracking-tight text-[#14243d] transition group-hover:text-[#a78348]">
-          <Link href={`/articles/${article.slug}`}>{article.title}</Link>
+          <Link href={articleUrl}>{article.title}</Link>
         </h2>
 
         {article.excerptText && (
@@ -58,17 +62,17 @@ export default function ArticleCard({ article }) {
             {formatReadingTime(article.readingTime)}
           </span>
 
-          <span className="text-xs text-gray-400">
-            {formatDate(article.published_at)}
-          </span>
-
-          <Link
-            href={`/articles/${article.slug}`}
-            className="flex items-center gap-1 text-xs font-bold text-[#14243d] hover:text-[#a78348]"
+          <time
+            dateTime={article.published_at}
+            className="text-xs text-gray-400"
           >
+            {formatDate(article.published_at)}
+          </time>
+
+          <span className="flex items-center gap-1 text-xs font-bold text-[#14243d]">
             Read story
             <ArrowUpRight size={15} />
-          </Link>
+          </span>
         </div>
       </div>
     </article>

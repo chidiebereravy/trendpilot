@@ -17,13 +17,12 @@ import {
 } from "@/lib/public-content";
 
 async function getCategoryPageData(slugs, page) {
-  const category = await getPublishedCategoryPath(slugs);
+  const categories = await getPublishedCategories();
+  const category = await getPublishedCategoryPath(slugs, categories);
 
   if (!category) {
     return null;
   }
-
-  const categories = await getPublishedCategories();
 
   const childCategories = categories.filter(
     (item) => item.parent_id === category.id,
@@ -38,6 +37,7 @@ async function getCategoryPageData(slugs, page) {
     page,
     pageSize: 12,
     categoryIds: microCategoryIds,
+    categories,
   });
 
   const categoryPath = [];
@@ -92,7 +92,8 @@ export async function generateMetadata({ params, searchParams }) {
     };
   }
 
-  const title = category.seo_title || category.name;
+  const baseTitle = category.seo_title || category.name;
+  const title = page > 1 ? `${baseTitle} - Page ${page}` : baseTitle;
 
   const description =
     category.seo_description ||
@@ -117,9 +118,8 @@ export async function generateMetadata({ params, searchParams }) {
 
     robots: {
       index: settings.search_indexing_enabled,
-      follow: settings.search_indexing_enabled,
+      follow: true,
     },
-
     openGraph: {
       title,
       description,
@@ -182,6 +182,17 @@ async function CategoryContent({ params, searchParams }) {
     ? requestedPage[0]
     : requestedPage;
 
+  if (pageValue !== undefined) {
+    const parsedRequestedPage = Number(pageValue);
+
+    if (
+      !Number.isSafeInteger(parsedRequestedPage) ||
+      parsedRequestedPage <= 1
+    ) {
+      redirect(getCategoryPathname(slugs));
+    }
+  }
+
   const parsedPage = Number(pageValue);
 
   const page =
@@ -220,12 +231,12 @@ async function CategoryContent({ params, searchParams }) {
         : "Explore a micro niche";
 
   return (
-    <main className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white">
       <section
         className="relative isolate overflow-hidden bg-[#101d30] bg-cover bg-center"
         style={{
           backgroundImage:
-            "linear-gradient(90deg, rgba(12, 25, 43, 0.97) 0%, rgba(12, 25, 43, 0.83) 58%, rgba(12, 25, 43, 0.48) 100%), url('/images/trendpilot-hero.png')",
+            "linear-gradient(90deg, rgba(12, 25, 43, 0.97) 0%, rgba(12, 25, 43, 0.83) 58%, rgba(12, 25, 43, 0.48) 100%), url('/images/trendpilot-hero.webp')",
         }}
       >
         <div className="container-main relative py-20 sm:py-24 lg:py-28">
@@ -383,51 +394,53 @@ async function CategoryContent({ params, searchParams }) {
             aria-label="Article pagination"
             className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#e9e6df] pt-7"
           >
-            <Link
-              href={
-                currentPage > 2
-                  ? `${categoryUrl}?page=${currentPage - 1}`
-                  : categoryUrl
-              }
-              aria-disabled={currentPage === 1}
-              tabIndex={currentPage === 1 ? -1 : undefined}
-              className={`inline-flex items-center gap-2 text-sm font-medium transition ${
-                currentPage === 1
-                  ? "pointer-events-none text-[#b9b9b9]"
-                  : "text-[#14243d] hover:text-[#b18a4a]"
-              }`}
-            >
-              <ArrowRight size={16} className="rotate-180" />
-              Previous
-            </Link>
+            {currentPage > 1 ? (
+              <Link
+                href={
+                  currentPage > 2
+                    ? `${categoryUrl}?page=${currentPage - 1}`
+                    : categoryUrl
+                }
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+              >
+                <ArrowRight size={16} className="rotate-180" />
+                Previous
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-sm text-[#b9b9b9]">
+                <ArrowRight size={16} className="rotate-180" />
+                Previous
+              </span>
+            )}
 
             <span className="text-sm text-[#737987]">
               Page {currentPage} of {totalPages}
             </span>
 
-            <Link
-              href={`${categoryUrl}?page=${currentPage + 1}`}
-              aria-disabled={currentPage === totalPages}
-              tabIndex={currentPage === totalPages ? -1 : undefined}
-              className={`inline-flex items-center gap-2 text-sm font-medium transition ${
-                currentPage === totalPages
-                  ? "pointer-events-none text-[#b9b9b9]"
-                  : "text-[#14243d] hover:text-[#b18a4a]"
-              }`}
-            >
-              Next
-              <ArrowRight size={16} />
-            </Link>
+            {currentPage < totalPages ? (
+              <Link
+                href={`${categoryUrl}?page=${currentPage + 1}`}
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+              >
+                Next
+                <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-sm text-[#b9b9b9]">
+                Next
+                <ArrowRight size={16} />
+              </span>
+            )}
           </nav>
         )}
       </section>
-    </main>
+    </div>
   );
 }
 
 function CategoryLoading() {
   return (
-    <main className="min-h-screen animate-pulse bg-white">
+    <div className="min-h-screen animate-pulse bg-white">
       <div className="h-[390px] bg-[#14243d]" />
       <div className="container-main py-16">
         <div className="h-8 w-64 bg-[#eeeae3]" />
@@ -436,7 +449,7 @@ function CategoryLoading() {
           <div className="h-28 bg-[#f4f2ee]" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -27,7 +27,7 @@ function getSearchQuery(value) {
 
 function SearchFallback() {
   return (
-    <main className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white">
       <section className="border-b border-[#e9e6df] bg-[#faf9f6]">
         <div className="container-main py-16 sm:py-20">
           <div className="mx-auto max-w-3xl animate-pulse">
@@ -48,7 +48,7 @@ function SearchFallback() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -67,7 +67,7 @@ async function SearchContent({ searchParams }) {
       : [];
 
   return (
-    <main className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white">
       <section className="border-b border-[#e9e6df] bg-[#faf9f6]">
         <div className="container-main py-16 sm:py-20">
           <div className="mx-auto max-w-3xl">
@@ -221,7 +221,7 @@ async function SearchContent({ searchParams }) {
           </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }
 

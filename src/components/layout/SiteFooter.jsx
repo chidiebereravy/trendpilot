@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import TrendPilotLogo from "./TrendPilotLogo";
 
 const footerLinks = [
+  { label: "Articles", href: "/articles" },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
   { label: "Advertise", href: "/advertise" },

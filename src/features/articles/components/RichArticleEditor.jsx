@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   EditorContent,
   Node,
@@ -20,6 +20,7 @@ import TableCell from "@tiptap/extension-table-cell";
 import TextAlign from "@tiptap/extension-text-align";
 import Placeholder from "@tiptap/extension-placeholder";
 import Image from "next/image";
+import { useArticleLinkSearch } from "@/features/articles/queries/article.queries";
 import {
   Bold,
   Code,
@@ -37,6 +38,7 @@ import {
   Trash2,
   Underline as UnderlineIcon,
 } from "lucide-react";
+import { FileText } from "lucide-react";
 
 const buttonClass =
   "inline-flex h-9 min-w-9 items-center justify-center gap-1 border border-[#e5e7eb] px-2 text-xs text-[#344054] transition hover:border-[#b99658] hover:bg-[#fcfaf6] disabled:opacity-40";
@@ -117,7 +119,11 @@ const BlockId = Extension.create({
 });
 
 function MediaImageView({ node, deleteNode }) {
-  const { alt, caption, previewUrl } = node.attrs;
+  const { alt, caption, previewUrl, width, height } = node.attrs;
+
+  const imageWidth = Number.isInteger(width) && width > 0 ? width : 1200;
+
+  const imageHeight = Number.isInteger(height) && height > 0 ? height : 800;
 
   return (
     <NodeViewWrapper
@@ -128,8 +134,8 @@ function MediaImageView({ node, deleteNode }) {
         <Image
           src={previewUrl}
           alt={alt || ""}
-          width={1200}
-          height={800}
+          width={imageWidth}
+          height={imageHeight}
           unoptimized
           className="mx-auto max-h-[520px] w-auto max-w-full object-contain"
         />
@@ -169,6 +175,8 @@ const MediaImageNode = Node.create({
       alt: { default: "" },
       caption: { default: "" },
       previewUrl: { default: null },
+      width: { default: null },
+      height: { default: null },
     };
   },
 
@@ -353,6 +361,16 @@ export default function RichArticleEditor({
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [imageSearch, setImageSearch] = useState("");
 
+  const [articleLinkPickerOpen, setArticleLinkPickerOpen] = useState(false);
+  const [articleLinkSearch, setArticleLinkSearch] = useState("");
+  const linkSelectionRef = useRef(null);
+
+  const {
+    data: linkArticles = [],
+    isLoading: linkArticlesLoading,
+    isError: linkArticlesError,
+  } = useArticleLinkSearch(articleLinkSearch);
+
   const editor = useEditor({
     immediatelyRender: false,
 
@@ -445,6 +463,8 @@ export default function RichArticleEditor({
           alt: asset.alt_text || "",
           caption: asset.caption || "",
           previewUrl: asset.preview_url || null,
+          width: asset.width ?? null,
+          height: asset.height ?? null,
         },
       })
       .run();
@@ -467,6 +487,52 @@ export default function RichArticleEditor({
     }
 
     editor.chain().focus().setLink({ href: href.trim() }).run();
+  }
+
+  function openArticleLinkPicker() {
+    if (!editor) return;
+
+    const { from, to } = editor.state.selection;
+
+    linkSelectionRef.current = { from, to };
+
+    setArticleLinkSearch("");
+    setArticleLinkPickerOpen(true);
+  }
+
+  function insertArticleLink(article) {
+    if (!editor || !article?.slug || !article?.title) return;
+
+    const href = `/articles/${encodeURIComponent(article.slug)}`;
+    const selection = linkSelectionRef.current;
+
+    if (selection && selection.from !== selection.to) {
+      editor
+        .chain()
+        .focus()
+        .setTextSelection(selection)
+        .setLink({ href })
+        .run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .insertContentAt(selection?.from ?? editor.state.selection.from, {
+          type: "text",
+          text: article.title,
+          marks: [
+            {
+              type: "link",
+              attrs: { href },
+            },
+          ],
+        })
+        .run();
+    }
+
+    setArticleLinkPickerOpen(false);
+    setArticleLinkSearch("");
+    linkSelectionRef.current = null;
   }
 
   if (!editor) {
@@ -633,7 +699,88 @@ export default function RichArticleEditor({
         >
           <span className="font-bold">FAQ</span>
         </ToolbarButton>
+
+        <ToolbarButton
+          editor={editor}
+          title="Link to a published article"
+          action={openArticleLinkPicker}
+        >
+          <FileText size={15} />
+        </ToolbarButton>
       </div>
+
+      {articleLinkPickerOpen && (
+        <div className="border-b border-[#edf0f2] bg-[#fcfaf6] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-bold text-[#14243d]">
+                Link to a published article
+              </h3>
+              <p className="mt-1 text-[10px] text-gray-500">
+                Search your published articles and insert an internal link.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setArticleLinkPickerOpen(false);
+                setArticleLinkSearch("");
+                linkSelectionRef.current = null;
+              }}
+              className="text-xs font-semibold text-gray-500 hover:text-[#14243d]"
+            >
+              Close
+            </button>
+          </div>
+
+          <input
+            type="search"
+            value={articleLinkSearch}
+            onChange={(event) => setArticleLinkSearch(event.target.value)}
+            placeholder="Search published article titles..."
+            maxLength={100}
+            className="mt-3 w-full border border-[#dfe2e8] bg-white px-3 py-2.5 text-xs outline-none focus:border-[#b99658]"
+          />
+
+          {articleLinkSearch.trim().length < 2 ? (
+            <p className="py-5 text-center text-xs text-gray-500">
+              Enter at least two characters to search.
+            </p>
+          ) : linkArticlesLoading ? (
+            <p className="py-5 text-center text-xs text-gray-500">
+              Searching published articles...
+            </p>
+          ) : linkArticlesError ? (
+            <p className="py-5 text-center text-xs text-red-600">
+              Could not load published articles. Please try again.
+            </p>
+          ) : linkArticles.length === 0 ? (
+            <p className="py-5 text-center text-xs text-gray-500">
+              No matching published articles found.
+            </p>
+          ) : (
+            <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {linkArticles.map((article) => (
+                <button
+                  key={article.id}
+                  type="button"
+                  onClick={() => insertArticleLink(article)}
+                  className="block w-full border border-[#e5e7eb] bg-white p-3 text-left transition hover:border-[#b99658] hover:bg-[#fffdf9]"
+                >
+                  <span className="block text-xs font-semibold text-[#14243d]">
+                    {article.title}
+                  </span>
+
+                  <span className="mt-1 block truncate text-[10px] text-gray-500">
+                    /articles/{article.slug}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {imagePickerOpen && (
         <div className="border-b border-[#edf0f2] bg-[#fcfaf6] p-4">

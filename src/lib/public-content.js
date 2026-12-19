@@ -1,10 +1,11 @@
 ﻿import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { connection } from "next/server";
 
 const ARTICLE_FIELDS =
-  "id, title, slug, excerpt, content, category_id, author_id, featured_image_path, seo_title, seo_description, focus_keyword, canonical_url, no_index, published_at, created_at, updated_at";
+  "id, title, slug, excerpt, content, category_id, author_id, featured_image_path, seo_title, seo_description, focus_keyword, no_index, published_at, created_at, updated_at";
 
 const CATEGORY_FIELDS =
   "id, parent_id, name, slug, level, status, description, seo_title, seo_description, display_order";
@@ -77,7 +78,7 @@ async function resolvePublishedArticleImages(supabase, content) {
 
   const { data, error } = await supabase
     .from("media_assets")
-    .select("id, object_path")
+    .select("id, object_path, width, height")
     .in("id", mediaIds)
     .eq("bucket_id", "trendpilot-media")
     .eq("status", "published")
@@ -100,6 +101,16 @@ async function resolvePublishedArticleImages(supabase, content) {
 
     if (imageUrl) {
       node.attrs.src = imageUrl;
+
+      if (
+        Number.isInteger(media.width) &&
+        media.width > 0 &&
+        Number.isInteger(media.height) &&
+        media.height > 0
+      ) {
+        node.attrs.width = media.width;
+        node.attrs.height = media.height;
+      }
     }
   }
 
@@ -153,17 +164,20 @@ export async function getPublishedCategories() {
   return data || [];
 }
 
-export async function getPublishedCategoryPath(slugs) {
+export async function getPublishedCategoryPath(slugs, categories) {
   if (!Array.isArray(slugs) || slugs.length === 0) return null;
 
-  const categories = await getPublishedCategories();
+  const publishedCategories = Array.isArray(categories)
+    ? categories
+    : await getPublishedCategories();
+
   let parentId = null;
   let selected = null;
 
   for (let index = 0; index < slugs.length; index += 1) {
     const slug = slugs[index];
 
-    selected = categories.find(
+    selected = publishedCategories.find(
       (category) => category.slug === slug && category.parent_id === parentId,
     );
 
@@ -242,6 +256,7 @@ export async function getPublishedArticles({ limit = 12, categoryIds } = {}) {
     .not("published_at", "is", null)
     .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
+    .order("id", { ascending: true })
     .limit(limit);
 
   if (Array.isArray(categoryIds)) {
@@ -312,6 +327,30 @@ export async function getPublishedArticleBySlug(slug) {
 
   if (!category) return null;
 
+  let author = null;
+
+  try {
+    if (article.author_id) {
+      const adminSupabase = createSupabaseAdminClient();
+
+      const { data: authorProfile, error: authorError } = await adminSupabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", article.author_id)
+        .maybeSingle();
+
+      if (authorError) {
+        console.error("Public article author query failed:", authorError);
+      } else if (authorProfile?.display_name?.trim()) {
+        author = {
+          name: authorProfile.display_name.trim(),
+        };
+      }
+    }
+  } catch (error) {
+    console.error("Public article author lookup failed:", error);
+  }
+
   const categories = await getPublishedCategories();
   const resolvedContent = await resolvePublishedArticleImages(
     supabase,
@@ -323,7 +362,7 @@ export async function getPublishedArticleBySlug(slug) {
     content: resolvedContent,
     category,
     categoryPath: getCategoryAncestors(category, categories),
-    author: null,
+    author,
     imageUrl: getPublicImageUrl(supabase, article.featured_image_path),
     excerptText: getArticleExcerpt(article),
     readingTime: getArticleReadingTime(article.content),
@@ -334,7 +373,8 @@ export async function getPublishedArticleBySlug(slug) {
 export async function getPublishedArticlesPage({
   page = 1,
   pageSize = 12,
-  categoryIds = [],
+  categoryIds,
+  categories: providedCategories,
 } = {}) {
   await connection();
 
@@ -346,7 +386,7 @@ export async function getPublishedArticlesPage({
     Math.max(1, Math.floor(Number(pageSize) || 12)),
   );
 
-  if (!Array.isArray(categoryIds) || categoryIds.length === 0) {
+  if (Array.isArray(categoryIds) && categoryIds.length === 0) {
     return {
       articles: [],
       total: 0,
@@ -359,15 +399,20 @@ export async function getPublishedArticlesPage({
   const from = (safePage - 1) * safePageSize;
   const to = from + safePageSize - 1;
 
-  const { data, error, count } = await supabase
+  let query = supabase
     .from("articles")
     .select(ARTICLE_FIELDS, { count: "exact" })
     .eq("status", "published")
     .not("published_at", "is", null)
     .lte("published_at", new Date().toISOString())
-    .in("category_id", categoryIds)
     .order("published_at", { ascending: false })
-    .range(from, to);
+    .order("id", { ascending: true });
+
+  if (Array.isArray(categoryIds)) {
+    query = query.in("category_id", categoryIds);
+  }
+
+  const { data, error, count } = await query.range(from, to);
 
   if (error) {
     console.error("Paginated public article query failed:", error);
@@ -394,7 +439,9 @@ export async function getPublishedArticlesPage({
     };
   }
 
-  const categories = await getPublishedCategories();
+  const categories = Array.isArray(providedCategories)
+    ? providedCategories
+    : await getPublishedCategories();
 
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
@@ -458,6 +505,7 @@ export async function searchPublishedArticles({ query, limit = 24 } = {}) {
         .lte("published_at", new Date().toISOString())
         .ilike(field, pattern)
         .order("published_at", { ascending: false })
+        .order("id", { ascending: true })
         .limit(safeLimit),
     ),
   );
@@ -475,11 +523,41 @@ export async function searchPublishedArticles({ query, limit = 24 } = {}) {
     }
   }
 
+  const normalizedSearchTerm = searchTerm.toLowerCase();
+
+  function getSearchRelevance(article) {
+    const title = (article.title || "").toLowerCase();
+    const focusKeyword = (article.focus_keyword || "").toLowerCase();
+    const seoTitle = (article.seo_title || "").toLowerCase();
+    const excerpt = (article.excerpt || "").toLowerCase();
+    const seoDescription = (article.seo_description || "").toLowerCase();
+
+    if (title === normalizedSearchTerm) return 700;
+    if (title.includes(normalizedSearchTerm)) return 600;
+
+    if (focusKeyword === normalizedSearchTerm) return 500;
+    if (focusKeyword.includes(normalizedSearchTerm)) return 400;
+
+    if (seoTitle.includes(normalizedSearchTerm)) return 300;
+    if (excerpt.includes(normalizedSearchTerm)) return 200;
+    if (seoDescription.includes(normalizedSearchTerm)) return 100;
+
+    return 0;
+  }
+
   const articles = [...articlesById.values()]
-    .sort(
-      (a, b) =>
-        new Date(b.published_at).getTime() - new Date(a.published_at).getTime(),
-    )
+    .sort((a, b) => {
+      const relevanceDifference = getSearchRelevance(b) - getSearchRelevance(a);
+
+      if (relevanceDifference !== 0) {
+        return relevanceDifference;
+      }
+
+      const dateDifference =
+        new Date(b.published_at).getTime() - new Date(a.published_at).getTime();
+
+      return dateDifference || a.id.localeCompare(b.id);
+    })
     .slice(0, safeLimit);
 
   if (!articles.length) {

@@ -1,13 +1,15 @@
 ﻿import { randomUUID } from "node:crypto";
 
-import { requireRole, AuthError } from "@/lib/auth/session";
-import { handleApiError, successResponse } from "@/lib/api/response";
-import { assertSameOrigin } from "@/lib/api/request";
 import {
   mediaListFiltersSchema,
   mediaMetadataSchema,
 } from "@/features/media/schemas/media.schema";
+import { getMediaPreviewUrl } from "@/features/media/services/media-preview.service";
+import { assertSameOrigin } from "@/lib/api/request";
+import { handleApiError, successResponse } from "@/lib/api/response";
+import { AuthError, requireRole } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import sharp from "sharp";
 
 const BUCKET = "trendpilot-media-staging";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -180,7 +182,7 @@ export async function GET(request) {
     const items = await Promise.all(
       (data ?? []).map(async (asset) => ({
         ...asset,
-        preview_url: await getPreviewUrl(supabase, asset),
+        preview_url: await getMediaPreviewUrl(supabase, asset),
       })),
     );
 
@@ -264,6 +266,45 @@ export async function POST(request) {
       );
     }
 
+    const fileBuffer = Buffer.from(await file.arrayBuffer());
+
+    let imageMetadata;
+
+    try {
+      imageMetadata = await sharp(fileBuffer, {
+        failOn: "error",
+      }).metadata();
+
+      // Force image decoding so malformed image data is rejected.
+      await sharp(fileBuffer, {
+        failOn: "error",
+      }).stats();
+    } catch {
+      throw new AuthError(
+        "The selected file contains invalid or corrupted image data.",
+        415,
+        "MEDIA_IMAGE_INVALID",
+      );
+    }
+
+    const width = imageMetadata.width;
+    const height = imageMetadata.height;
+
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width < 1 ||
+      height < 1 ||
+      width > 30000 ||
+      height > 30000
+    ) {
+      throw new AuthError(
+        "The image dimensions are invalid or exceed the supported limits.",
+        422,
+        "MEDIA_DIMENSIONS_INVALID",
+      );
+    }
+
     const extension = getExtension(detectedMime);
     const originalFilename = sanitizeFilename(file.name);
 
@@ -275,7 +316,7 @@ export async function POST(request) {
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
-      .upload(uploadedObjectPath, file, {
+      .upload(uploadedObjectPath, fileBuffer, {
         cacheControl: "3600",
         contentType: detectedMime,
         upsert: false,
@@ -299,6 +340,8 @@ export async function POST(request) {
         original_filename: originalFilename,
         mime_type: detectedMime,
         file_size_bytes: file.size,
+        width,
+        height,
         purpose: metadata.purpose,
         alt_text: metadata.altText,
         caption: metadata.caption,

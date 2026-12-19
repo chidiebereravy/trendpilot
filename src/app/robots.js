@@ -8,7 +8,7 @@ export default async function robots() {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dashboard/", "/auth/", "/api/"],
+      disallow: ["/dashboard/", "/api/"],
     },
     ...(settings.search_indexing_enabled && settings.sitemap_enabled
       ? { sitemap: `${siteUrl}/sitemap.xml` }

@@ -487,7 +487,7 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-[#f8f7f4]">
+    <div className="min-h-screen bg-[#f8f7f4]">
       <header
         className="relative flex min-h-[360px] items-center overflow-hidden bg-[#101d30] bg-cover bg-center px-6 py-20 text-white sm:min-h-[420px] sm:py-24"
         style={{
@@ -553,6 +553,6 @@ export default function PrivacyPolicyPage() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

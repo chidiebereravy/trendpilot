@@ -60,14 +60,29 @@ function SocialIcon({ name }) {
         </svg>
       );
 
+    case "Pinterest":
+      return (
+        <svg {...common}>
+          <path d="M12 2a10 10 0 0 0-3.64 19.31c-.05-.83-.01-1.82.2-2.73l1.47-6.23s-.36-.72-.36-1.78c0-1.67.97-2.91 2.18-2.91 1.03 0 1.53.77 1.53 1.7 0 1.03-.66 2.57-1 4-.28 1.2.6 2.18 1.78 2.18 2.14 0 3.58-2.75 3.58-6.01 0-2.48-1.67-4.34-4.7-4.34-3.43 0-5.57 2.56-5.57 5.41 0 .98.29 1.67.74 2.2.21.25.24.35.16.63l-.23.93c-.07.3-.3.4-.56.29-1.57-.64-2.3-2.36-2.3-4.29 0-3.19 2.7-7.02 8.05-7.02 4.3 0 7.13 3.11 7.13 6.45 0 4.42-2.46 7.73-6.08 7.73-1.22 0-2.37-.66-2.77-1.41l-.79 3.14c-.24.92-.72 1.84-1.15 2.56A10 10 0 1 0 12 2Z" />
+        </svg>
+      );
+
+    case "TikTok":
+      return (
+        <svg {...common}>
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.33V2h-3.55v13.67a2.9 2.9 0 0 1-2.9 2.75 2.9 2.9 0 0 1 0-5.8c.3 0 .6.05.88.14V9.14a6.5 6.5 0 1 0 5.57 6.43V8.6a8.36 8.36 0 0 0 4.9 1.57V6.62c-.38.08-.76.1-1.13.07Z" />
+        </svg>
+      );
+
     default:
       return <Mail size={19} />;
   }
 }
 
-export default function ArticleShareButton({ title, url }) {
+export default function ArticleShareButton({ title, url, imageUrl }) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const [tiktokMessage, setTiktokMessage] = useState("");
 
   const canNativeShare = useSyncExternalStore(
     subscribeToShareSupport,
@@ -79,8 +94,20 @@ export default function ArticleShareButton({ title, url }) {
   const encodedTitle = encodeURIComponent(title);
   const shareText = encodeURIComponent(`${title} ${url}`);
 
+  const pinterestParams = new URLSearchParams({
+    url,
+    description: title,
+  });
+
+  if (imageUrl) {
+    pinterestParams.set("media", imageUrl);
+  }
+
   const platforms = [
-    { name: "WhatsApp", href: `https://wa.me/?text=${shareText}` },
+    {
+      name: "WhatsApp",
+      href: `https://wa.me/?text=${shareText}`,
+    },
     {
       name: "Facebook",
       href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
@@ -94,6 +121,10 @@ export default function ArticleShareButton({ title, url }) {
       href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`,
     },
     {
+      name: "Pinterest",
+      href: `https://www.pinterest.com/pin/create/button/?${pinterestParams.toString()}`,
+    },
+    {
       name: "Telegram",
       href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
     },
@@ -102,6 +133,10 @@ export default function ArticleShareButton({ title, url }) {
       href: `mailto:?subject=${encodedTitle}&body=${shareText}`,
     },
   ];
+
+  async function copyArticleUrl() {
+    await navigator.clipboard.writeText(url);
+  }
 
   async function handleNativeShare() {
     if (typeof navigator === "undefined" || !navigator.share) return;
@@ -115,11 +150,41 @@ export default function ArticleShareButton({ title, url }) {
     }
   }
 
-  async function handleCopy() {
+  async function handleTikTokShare() {
+    setTiktokMessage("");
     setCopyError(false);
 
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title,
+          text: title,
+          url,
+        });
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+
     try {
-      await navigator.clipboard.writeText(url);
+      await copyArticleUrl();
+      setTiktokMessage(
+        "Article link copied. Open TikTok and paste it into your post or message.",
+      );
+    } catch {
+      setTiktokMessage(
+        "TikTok does not provide direct website sharing here. Please copy the article URL from your browser.",
+      );
+    }
+  }
+
+  async function handleCopy() {
+    setCopyError(false);
+    setTiktokMessage("");
+
+    try {
+      await copyArticleUrl();
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -129,53 +194,80 @@ export default function ArticleShareButton({ title, url }) {
 
   return (
     <div className="mt-8 border-t border-[#e9e7e2] pt-6">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#14243d]">
           <Share2 size={16} />
           Share article
         </span>
 
-        {canNativeShare && (
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {canNativeShare && (
+            <button
+              type="button"
+              onClick={handleNativeShare}
+              aria-label="Share article using your device"
+              title="Share article"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#14243d] text-white transition-colors hover:bg-[#263c5d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99658] sm:h-11 sm:w-11"
+            >
+              <Share2 size={18} />
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={handleNativeShare}
-            aria-label="Share article using your device"
-            title="Share article"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#14243d] text-white transition-colors hover:bg-[#263c5d]"
+            onClick={handleCopy}
+            aria-label={copied ? "Link copied" : "Copy article link"}
+            title={copied ? "Copied" : "Copy link"}
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#e6dfd1] bg-white text-[#14243d] transition-colors hover:border-[#b99658] hover:text-[#9b7842] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99658] sm:h-11 sm:w-11"
           >
-            <Share2 size={17} />
+            {copied ? <Check size={18} /> : <Copy size={18} />}
           </button>
-        )}
 
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label={copied ? "Link copied" : "Copy article link"}
-          title={copied ? "Copied" : "Copy link"}
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#e6dfd1] bg-white text-[#14243d] transition-colors hover:border-[#b99658] hover:text-[#9b7842]"
-        >
-          {copied ? <Check size={17} /> : <Copy size={17} />}
-        </button>
+          {platforms.map((platform) => (
+            <a
+              key={platform.name}
+              href={platform.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Share article via ${platform.name}`}
+              title={platform.name}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e6dfd1] bg-white text-[#14243d] transition-colors hover:border-[#b99658] hover:bg-[#f8f6f1] hover:text-[#9b7842] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99658] sm:h-11 sm:w-11"
+            >
+              <SocialIcon name={platform.name} />
+            </a>
+          ))}
 
-        {platforms.map((platform) => (
-          <a
-            key={platform.name}
-            href={platform.href}
-            target={platform.name === "Email" ? undefined : "_blank"}
-            rel={platform.name === "Email" ? undefined : "noopener noreferrer"}
-            aria-label={`Share article via ${platform.name}`}
-            title={platform.name}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e6dfd1] bg-white text-[#14243d] transition-colors hover:border-[#b99658] hover:bg-[#f8f6f1] hover:text-[#9b7842]"
+          <button
+            type="button"
+            onClick={handleTikTokShare}
+            aria-label="Share article using TikTok or your device"
+            title="Share with TikTok"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#e6dfd1] bg-white text-[#14243d] transition-colors hover:border-[#b99658] hover:bg-[#f8f6f1] hover:text-[#9b7842] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99658] sm:h-11 sm:w-11"
           >
-            <SocialIcon name={platform.name} />
-          </a>
-        ))}
+            <SocialIcon name="TikTok" />
+          </button>
+        </div>
       </div>
 
+      {copied && (
+        <p role="status" className="mt-3 text-xs font-medium text-green-700">
+          Article link copied successfully.
+        </p>
+      )}
+
       {copyError && (
-        <p role="status" className="mt-2 text-xs text-red-600">
+        <p role="status" className="mt-3 text-xs text-red-600">
           Could not copy the link. Please copy the article URL from your
           browser.
+        </p>
+      )}
+
+      {tiktokMessage && (
+        <p
+          role="status"
+          className="mt-3 max-w-xl text-xs leading-5 text-[#77736c]"
+        >
+          {tiktokMessage}
         </p>
       )}
     </div>

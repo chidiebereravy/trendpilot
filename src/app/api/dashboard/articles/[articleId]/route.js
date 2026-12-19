@@ -11,9 +11,10 @@ import {
   createNotificationsForRolesSafely,
 } from "@/features/notifications/services/notification.service";
 import { validateArticleMedia } from "@/features/articles/services/article-media-validation";
+import { getMediaPreviewUrl } from "@/features/media/services/media-preview.service";
 
 const articleFields =
-  "id, title, slug, excerpt, content, category_id, author_id, created_by, status, featured_image_path, seo_title, seo_description, focus_keyword, canonical_url, no_index, published_at, scheduled_at, reviewed_by, reviewed_at, created_at, updated_at";
+  "id, title, slug, excerpt, content, category_id, author_id, created_by, status, featured_image_path, seo_title, seo_description, focus_keyword, no_index, published_at, scheduled_at, reviewed_by, reviewed_at, created_at, updated_at";
 
 function handleDatabaseError(error) {
   if (error.code === "23505") {
@@ -79,9 +80,54 @@ async function getArticle(supabase, articleId) {
   return data;
 }
 
+async function getFeaturedImage(supabase, article, user, role) {
+  if (!article.featured_image_path) {
+    return null;
+  }
+
+  let query = supabase
+    .from("media_assets")
+    .select(
+      "id, owner_id, bucket_id, object_path, purpose, status, original_filename, alt_text, caption, width, height",
+    )
+    .eq("object_path", article.featured_image_path)
+    .eq("purpose", "article");
+
+  if (role === "author") {
+    query = query
+      .eq("owner_id", user.id)
+      .eq("bucket_id", "trendpilot-media-staging")
+      .eq("status", "staged");
+  } else if (role === "editor" || role === "admin") {
+    query = query.eq("bucket_id", "trendpilot-media").eq("status", "published");
+  } else {
+    return null;
+  }
+
+  const { data: asset, error } = await query.maybeSingle();
+
+  if (error) throw error;
+  if (!asset) return null;
+
+  return {
+    id: asset.id,
+    object_path: asset.object_path,
+    original_filename: asset.original_filename,
+    alt_text: asset.alt_text,
+    caption: asset.caption,
+    width: asset.width,
+    height: asset.height,
+    preview_url: await getMediaPreviewUrl(supabase, asset),
+  };
+}
+
 export async function GET(request, { params }) {
   try {
-    const { supabase } = await requireRole(["author", "editor", "admin"]);
+    const { supabase, user, profile } = await requireRole([
+      "author",
+      "editor",
+      "admin",
+    ]);
 
     const { articleId } = await params;
     const idResult = articleIdSchema.safeParse(articleId);
@@ -96,7 +142,17 @@ export async function GET(request, { params }) {
 
     const article = await getArticle(supabase, articleId);
 
-    return successResponse(article);
+    const featuredImage = await getFeaturedImage(
+      supabase,
+      article,
+      user,
+      profile.role,
+    );
+
+    return successResponse({
+      ...article,
+      featured_image: featuredImage,
+    });
   } catch (error) {
     return handleApiError(error);
   }
@@ -206,7 +262,6 @@ export async function PATCH(request, { params }) {
       seoTitle: "seo_title",
       seoDescription: "seo_description",
       focusKeyword: "focus_keyword",
-      canonicalUrl: "canonical_url",
       noIndex: "no_index",
       scheduledAt: "scheduled_at",
     };

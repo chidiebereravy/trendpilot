@@ -8,4 +8,6 @@
   details: () => [...articleQueryKeys.all, "detail"],
 
   detail: (articleId) => [...articleQueryKeys.details(), articleId],
+
+  linkPicker: (search) => [...articleQueryKeys.all, "link-picker", search],
 };

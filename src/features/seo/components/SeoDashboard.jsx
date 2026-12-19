@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -143,17 +143,30 @@ export default function SeoDashboard() {
 
   const [form, setForm] = useState(null);
   const [savedMessage, setSavedMessage] = useState("");
+  const previousSettingsRef = useRef(null);
 
   const settings = settingsQuery.data;
 
   useEffect(() => {
-    function initializeSettings() {
-      if (settings) {
-        setForm(getFormValues(settings));
-      }
-    }
+    if (!settings) return;
 
-    initializeSettings();
+    const nextForm = getFormValues(settings);
+    const previousSettings = previousSettingsRef.current;
+    const previousForm = previousSettings
+      ? getFormValues(previousSettings)
+      : null;
+
+    previousSettingsRef.current = settings;
+
+    setForm((current) => {
+      if (!current) return nextForm;
+
+      const hasUnsavedChanges =
+        previousForm &&
+        JSON.stringify(current) !== JSON.stringify(previousForm);
+
+      return hasUnsavedChanges ? current : nextForm;
+    });
   }, [settings]);
 
   const isDirty = useMemo(() => {
@@ -191,7 +204,8 @@ export default function SeoDashboard() {
     };
 
     updateMutation.mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (updatedSettings) => {
+        setForm(getFormValues(updatedSettings));
         setSavedMessage("Your SEO settings have been saved successfully.");
       },
     });
@@ -230,11 +244,19 @@ export default function SeoDashboard() {
 
   const configurationWarnings = [
     !form.searchIndexingEnabled && "Search-engine indexing is disabled.",
-    !form.sitemapEnabled && "The XML sitemap is disabled.",
+    form.searchIndexingEnabled &&
+      !form.sitemapEnabled &&
+      "The XML sitemap is disabled.",
     !form.defaultSocialImageUrl.trim() &&
       "No default social-sharing image is configured.",
-    !form.includeArticles && "Articles are excluded from the sitemap.",
-    !form.includeCategories && "Categories are excluded from the sitemap.",
+    form.searchIndexingEnabled &&
+      form.sitemapEnabled &&
+      !form.includeArticles &&
+      "Articles are excluded from the sitemap.",
+    form.searchIndexingEnabled &&
+      form.sitemapEnabled &&
+      !form.includeCategories &&
+      "Categories are excluded from the sitemap.",
   ].filter(Boolean);
 
   const errorMessage =
@@ -276,7 +298,7 @@ export default function SeoDashboard() {
           description={
             form.searchIndexingEnabled
               ? "Search engines may index public pages."
-              : "Public pages should be marked noindex."
+              : "Public pages receive noindex directives."
           }
           warning={!form.searchIndexingEnabled}
         />
@@ -417,16 +439,16 @@ export default function SeoDashboard() {
         >
           <ToggleField
             label="Enable search-engine indexing"
-            description="When disabled, public pages should receive noindex directives. This does not remove existing search results immediately."
+            description="When disabled, public pages receive noindex directives. This does not remove existing search results immediately."
             checked={form.searchIndexingEnabled}
             onChange={(value) => updateField("searchIndexingEnabled", value)}
           />
 
           {!form.searchIndexingEnabled && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-              Search visibility is disabled. We&apos;ll apply this setting to
-              public-page metadata when the global indexing integration is
-              implemented.
+              Search visibility is disabled. Public pages receive noindex
+              directives, and the XML sitemap is not generated while
+              search-engine indexing is disabled.
             </div>
           )}
         </SettingsCard>

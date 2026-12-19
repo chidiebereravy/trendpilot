@@ -74,7 +74,7 @@ const process = [
 
 export default function AdvertisePage() {
   return (
-    <main className="font-sans">
+    <div className="font-sans">
       <header className="relative isolate overflow-hidden bg-[#101d30]">
         <div className="hero-pattern absolute inset-0 -z-10 opacity-20" />
         <div className="absolute -top-32 right-[-5%] -z-10 h-96 w-96 rounded-full bg-[#b99658]/15 blur-3xl" />
@@ -259,6 +259,6 @@ export default function AdvertisePage() {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { validateArticleMedia } from "@/features/articles/services/article-media-validation";
 
 const articleFields =
-  "id, title, slug, excerpt, content, category_id, author_id, created_by, status, featured_image_path, seo_title, seo_description, focus_keyword, canonical_url, no_index, published_at, scheduled_at, reviewed_by, reviewed_at, created_at, updated_at";
+  "id, title, slug, excerpt, content, category_id, author_id, created_by, status, featured_image_path, seo_title, seo_description, focus_keyword, no_index, published_at, scheduled_at, reviewed_by, reviewed_at, created_at, updated_at";
 
 function handleDatabaseError(error) {
   if (error.code === "23505") {
@@ -68,6 +68,34 @@ export async function GET(request) {
     ]);
 
     const url = new URL(request.url);
+
+    if (url.searchParams.get("mode") === "link-picker") {
+      const searchResult = articleLinkSearchSchema.safeParse({
+        search: url.searchParams.get("search") ?? "",
+      });
+
+      if (!searchResult.success) {
+        throw searchResult.error;
+      }
+
+      const search = searchResult.data.search.replace(/[\\%_]/g, "\\$&");
+
+      const { data, error } = await supabase
+        .from("articles")
+        .select("id, title, slug")
+        .eq("status", "published")
+        .not("published_at", "is", null)
+        .lte("published_at", new Date().toISOString())
+        .ilike("title", `%${search}%`)
+        .order("published_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+
+      return successResponse({
+        items: data ?? [],
+      });
+    }
 
     const rawFilters = Object.fromEntries(url.searchParams.entries());
     const filterResult = articleListFiltersSchema.safeParse(rawFilters);
@@ -191,7 +219,6 @@ export async function POST(request) {
         seo_title: body.seoTitle ?? null,
         seo_description: body.seoDescription ?? null,
         focus_keyword: body.focusKeyword ?? null,
-        canonical_url: body.canonicalUrl ?? null,
         no_index: body.noIndex,
         scheduled_at: body.scheduledAt ?? null,
       })

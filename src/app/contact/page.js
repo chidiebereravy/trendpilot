@@ -13,6 +13,7 @@ export const metadata = {
     title: "Contact TrendPilot",
     description:
       "Have a question, suggestion or enquiry? We'd be glad to hear from you.",
+    url: "/contact",
     type: "website",
   },
 };

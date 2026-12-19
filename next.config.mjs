@@ -15,6 +15,10 @@ const nextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
 
+  experimental: {
+    cpus: 2,
+  },
+
   images: {
     remotePatterns: supabaseHostname
       ? [

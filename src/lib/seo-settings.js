@@ -44,6 +44,12 @@ export function getSiteUrl() {
     throw new Error("NEXT_PUBLIC_APP_URL must not contain credentials.");
   }
 
+  if (url.search || url.hash) {
+    throw new Error(
+      "NEXT_PUBLIC_APP_URL must not contain a query string or fragment.",
+    );
+  }
+
   if (process.env.NODE_ENV === "production") {
     const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
 
@@ -100,7 +106,7 @@ export async function getPublicSeoSettings() {
       ...data,
     };
   } catch (error) {
-    // console.error("Public SEO settings query failed:", error);
+    console.error("Public SEO settings query failed:", error);
 
     return {
       ...DEFAULT_SEO_SETTINGS,
