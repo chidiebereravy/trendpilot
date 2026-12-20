@@ -1,10 +1,5 @@
-﻿import { Suspense } from "react";
-import Link from "next/link";
-import { connection } from "next/server";
-import {
-  ArrowDownRight,
+﻿import {
   ArrowRight,
-  ArrowUpRight,
   BarChart3,
   BookOpen,
   CheckCircle2,
@@ -18,6 +13,9 @@ import {
   Settings2,
   Users,
 } from "lucide-react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 import { requireRole } from "@/lib/auth/session";
 
@@ -904,7 +902,7 @@ async function DashboardPageContent() {
         <div className="flex flex-wrap gap-2">
           <Link
             href="/dashboard/articles"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-semibold !text-white transition hover:bg-slate-800"
           >
             <Plus size={16} />
             Create article
