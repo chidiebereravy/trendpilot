@@ -510,16 +510,6 @@ async function ArticleContent({ params }) {
                 title={article.title}
                 affiliatePlacements={affiliatePlacements}
               />
-
-              <div className="mt-14 border-t border-[#e9e7e2] pt-8">
-                <Link
-                  href={article.categoryUrl}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#14243d] transition-colors hover:text-[#b99658]"
-                >
-                  <ArrowLeft size={16} />
-                  More in {article.category?.name || "this topic"}
-                </Link>
-              </div>
             </div>
 
             <aside className="h-fit border-t border-[#e9e7e2] pt-8 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0">
