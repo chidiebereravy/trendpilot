@@ -51,10 +51,74 @@ function getArticleFaqItems(content) {
   });
 }
 
+function getLinkedArticleSlugs(content, currentSlug) {
+  const slugs = new Set();
+
+  function visit(value) {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+
+    if (!value || typeof value !== "object") return;
+
+    if (Array.isArray(value.marks)) {
+      for (const mark of value.marks) {
+        if (mark?.type !== "link") continue;
+
+        const href = mark.attrs?.href;
+
+        if (typeof href !== "string") continue;
+
+        const path = href.trim().split(/[?#]/)[0];
+        const match = path.match(/^\/articles\/([^/]+)\/?$/);
+
+        if (!match) continue;
+
+        try {
+          const slug = decodeURIComponent(match[1]);
+
+          if (slug && slug !== currentSlug && !slug.includes("/")) {
+            slugs.add(slug);
+          }
+        } catch {
+          // Ignore malformed URL-encoded slugs.
+        }
+      }
+    }
+
+    Object.values(value).forEach(visit);
+  }
+
+  visit(content);
+
+  return [...slugs];
+}
+
 async function getArticlePageData(slug) {
   const article = await getPublishedArticleBySlug(slug);
 
   if (!article) return null;
+
+  // Resolve internal article links from the article's actual content.
+  const linkedArticleSlugs = getLinkedArticleSlugs(
+    article.content,
+    article.slug,
+  );
+
+  const linkedArticleResults = await Promise.all(
+    linkedArticleSlugs.map((linkedSlug) =>
+      getPublishedArticleBySlug(linkedSlug),
+    ),
+  );
+
+  const linkedArticles = linkedArticleResults.filter(
+    (linkedArticle) => linkedArticle && linkedArticle.id !== article.id,
+  );
+
+  const linkedArticleIds = new Set(
+    linkedArticles.map((linkedArticle) => linkedArticle.id),
+  );
 
   const categories = await getPublishedCategories();
 
@@ -83,8 +147,8 @@ async function getArticlePageData(slug) {
     categoryIds: relatedCategoryIds,
   });
 
-  const relatedArticles = relatedResults
-    .filter((item) => item.id !== article.id)
+  const suggestedArticles = relatedResults
+    .filter((item) => item.id !== article.id && !linkedArticleIds.has(item.id))
     .sort((a, b) => {
       const aSameCategory = a.category_id === article.category_id;
       const bSameCategory = b.category_id === article.category_id;
@@ -98,6 +162,9 @@ async function getArticlePageData(slug) {
       );
     })
     .slice(0, 3);
+
+  // Linked articles appear first, followed by ordinary related articles.
+  const relatedArticles = [...linkedArticles, ...suggestedArticles];
 
   return { article, relatedArticles };
 }
