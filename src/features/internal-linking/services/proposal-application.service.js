@@ -23,10 +23,21 @@ function getSingleRpcRow(data, label) {
   return data[0];
 }
 
-function throwRpcError(message, error) {
-  const wrappedError = new Error(message, { cause: error });
+function throwRpcError(message, error, operation) {
+  if (!error) return;
 
-  wrappedError.code = error.code;
+  console.error("[Internal Linking] RPC operation failed:", {
+    operation,
+    message: error?.message,
+    code: error?.code,
+    details: error?.details,
+    hint: error?.hint,
+  });
+
+  const wrappedError = new Error(message, { cause: error });
+  wrappedError.code = error?.code;
+  wrappedError.details = error?.details;
+  wrappedError.hint = error?.hint;
 
   throw wrappedError;
 }
@@ -43,9 +54,11 @@ async function getProposalContext(supabase, proposalId) {
     { p_proposal_id: proposalId },
   );
 
-  if (error) {
-    throwRpcError("Unable to load proposal context.", error);
-  }
+  throwRpcError(
+    "Unable to load proposal context.",
+    error,
+    "get_internal_link_proposal_application_context",
+  );
 
   return getSingleRpcRow(data, "Proposal context");
 }
@@ -56,9 +69,11 @@ async function getArticleSnapshot(supabase, articleId) {
     { p_article_id: articleId },
   );
 
-  if (error) {
-    throwRpcError("Unable to load the source article.", error);
-  }
+  throwRpcError(
+    "Unable to load the source article.",
+    error,
+    "get_internal_link_article_snapshot",
+  );
 
   return getSingleRpcRow(data, "Article snapshot");
 }
@@ -300,9 +315,11 @@ export async function applyInternalLinkProposal(proposalId) {
     },
   );
 
-  if (error) {
-    throwRpcError("Unable to apply the approved link.", error);
-  }
+  throwRpcError(
+    "Unable to apply the approved link.",
+    error,
+    "apply_approved_internal_link_proposal",
+  );
 
   if (data !== proposalId) {
     throwProposalConflict(
