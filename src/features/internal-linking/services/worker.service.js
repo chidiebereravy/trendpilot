@@ -123,7 +123,25 @@ function getSafeErrorMessage(error) {
       ? error.message
       : "An unexpected internal-link worker error occurred.";
 
-  return message.slice(0, 2000);
+  const validationIssues = error?.details?.validationIssues;
+
+  if (!Array.isArray(validationIssues) || validationIssues.length === 0) {
+    return message.slice(0, 2000);
+  }
+
+  const diagnostic = validationIssues
+    .slice(0, 10)
+    .map((issue) => {
+      const path =
+        typeof issue.path === "string" && issue.path ? issue.path : "<root>";
+
+      const code = typeof issue.code === "string" ? issue.code : "unknown";
+
+      return `${path}: ${code}`;
+    })
+    .join("; ");
+
+  return `${message} Validation issues: ${diagnostic}`.slice(0, 2000);
 }
 
 async function renewLease(supabase, job) {
@@ -501,6 +519,7 @@ export async function processInternalLinkQueue() {
       status: providerError?.status ?? null,
       upstreamCode: providerError?.details?.upstreamCode ?? null,
       message: getSafeErrorMessage(error),
+      validationIssues: error?.details?.validationIssues ?? null,
     });
 
     const failure = await handleJobFailure(supabase, job, error);

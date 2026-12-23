@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  internalLinkProposalsJsonSchema,
   internalLinkProposalsResponseSchema,
 } from "@/features/internal-linking/schemas/internal-link.schema";
 
@@ -91,13 +92,10 @@ function extractOutputText(payload) {
   const candidate = payload?.candidates?.[0];
 
   if (!candidate || !Array.isArray(candidate.content?.parts)) {
-    throw new GeminiProviderError(
-      "Gemini returned no proposal content.",
-      {
-        code: "GEMINI_EMPTY_OUTPUT",
-        retryable: true,
-      },
-    );
+    throw new GeminiProviderError("Gemini returned no proposal content.", {
+      code: "GEMINI_EMPTY_OUTPUT",
+      retryable: true,
+    });
   }
 
   if (candidate.finishReason === "MAX_TOKENS") {
@@ -128,13 +126,10 @@ function extractOutputText(payload) {
     .join("");
 
   if (!text.trim()) {
-    throw new GeminiProviderError(
-      "Gemini returned empty structured output.",
-      {
-        code: "GEMINI_EMPTY_OUTPUT",
-        retryable: true,
-      },
-    );
+    throw new GeminiProviderError("Gemini returned empty structured output.", {
+      code: "GEMINI_EMPTY_OUTPUT",
+      retryable: true,
+    });
   }
 
   return text;
@@ -167,10 +162,9 @@ export async function generateInternalLinkProposals({
     !Array.isArray(candidateArticles) ||
     !Array.isArray(paragraphs)
   ) {
-    throw new GeminiProviderError(
-      "Invalid internal-link analysis input.",
-      { code: "GEMINI_INVALID_INPUT" },
-    );
+    throw new GeminiProviderError("Invalid internal-link analysis input.", {
+      code: "GEMINI_INVALID_INPUT",
+    });
   }
 
   if (candidateArticles.length === 0 || paragraphs.length === 0) {
@@ -182,9 +176,7 @@ export async function generateInternalLinkProposals({
   const candidates = candidateArticles
     .filter(
       (article) =>
-        article &&
-        typeof article.id === "string" &&
-        article.id !== source.id,
+        article && typeof article.id === "string" && article.id !== source.id,
     )
     .slice(0, MAX_CANDIDATES)
     .map(compactArticle);
@@ -249,32 +241,30 @@ export async function generateInternalLinkProposals({
   let response;
 
   try {
-    response = await fetch(
-      `${GEMINI_API_URL}/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemInstruction }],
-          },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: userPrompt }],
-            },
-          ],
-          generationConfig: {
-            maxOutputTokens: 4000,
-            responseMimeType: "application/json",
-          },
-        }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    response = await fetch(`${GEMINI_API_URL}/${model}:generateContent`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
       },
-    );
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemInstruction }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userPrompt }],
+          },
+        ],
+        generationConfig: {
+          maxOutputTokens: 4000,
+          responseMimeType: "application/json",
+          responseJsonSchema: internalLinkProposalsJsonSchema,
+        },
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
   } catch (error) {
     const timedOut =
       error?.name === "TimeoutError" || error?.name === "AbortError";
@@ -284,9 +274,7 @@ export async function generateInternalLinkProposals({
         ? "The Gemini request timed out."
         : "Unable to connect to the Gemini API.",
       {
-        code: timedOut
-          ? "GEMINI_REQUEST_TIMEOUT"
-          : "GEMINI_NETWORK_ERROR",
+        code: timedOut ? "GEMINI_REQUEST_TIMEOUT" : "GEMINI_NETWORK_ERROR",
         retryable: true,
       },
     );
@@ -301,27 +289,21 @@ export async function generateInternalLinkProposals({
       response.status === 429 ||
       response.status >= 500;
 
-    throw new GeminiProviderError(
-      "The Gemini API request failed.",
-      {
-        code: "GEMINI_API_ERROR",
-        status: response.status,
-        retryable,
-        details: {
-          upstreamCode: getApiErrorCode(payload),
-        },
+    throw new GeminiProviderError("The Gemini API request failed.", {
+      code: "GEMINI_API_ERROR",
+      status: response.status,
+      retryable,
+      details: {
+        upstreamCode: getApiErrorCode(payload),
       },
-    );
+    });
   }
 
   if (!payload || typeof payload !== "object") {
-    throw new GeminiProviderError(
-      "Gemini returned an invalid response.",
-      {
-        code: "GEMINI_INVALID_RESPONSE",
-        retryable: true,
-      },
-    );
+    throw new GeminiProviderError("Gemini returned an invalid response.", {
+      code: "GEMINI_INVALID_RESPONSE",
+      retryable: true,
+    });
   }
 
   const outputText = extractOutputText(payload);
@@ -344,10 +326,21 @@ export async function generateInternalLinkProposals({
     internalLinkProposalsResponseSchema.safeParse(parsedOutput);
 
   if (!validation.success) {
+    const validationIssues = validation.error.issues
+      .slice(0, 10)
+      .map((issue) => ({
+        code: issue.code,
+        path: issue.path.map((segment) => String(segment)).join("."),
+      }));
+
     throw new GeminiProviderError(
       "Gemini returned proposals that failed application schema validation.",
       {
         code: "GEMINI_SCHEMA_VALIDATION_FAILED",
+        retryable: true,
+        details: {
+          validationIssues,
+        },
       },
     );
   }
