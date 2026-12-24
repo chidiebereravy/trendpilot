@@ -1,3 +1,18 @@
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const BLOCK_ID_TYPES = new Set([
+  "paragraph",
+  "heading",
+  "blockquote",
+  "bulletList",
+  "orderedList",
+  "image",
+  "table",
+  "horizontalRule",
+  "faqSection",
+]);
+
 function createId() {
   return globalThis.crypto.randomUUID();
 }
@@ -68,8 +83,42 @@ function convertLegacyBlock(block) {
 
 export function normalizeArticleContent(content) {
   const blocks = Array.isArray(content?.content) ? content.content : [];
-
   const usedIds = new Set();
+
+  function normalizeNode(node) {
+    if (!node || typeof node !== "object") return node;
+
+    const normalized = { ...node };
+
+    if (BLOCK_ID_TYPES.has(normalized.type)) {
+      let id = normalized.attrs?.id ?? normalized.id;
+
+      if (typeof id !== "string" || !UUID_PATTERN.test(id) || usedIds.has(id)) {
+        id = createId();
+
+        while (usedIds.has(id)) {
+          id = createId();
+        }
+      }
+
+      usedIds.add(id);
+
+      normalized.attrs = {
+        ...(normalized.attrs || {}),
+        id,
+      };
+    } else if (normalized.attrs) {
+      normalized.attrs = { ...normalized.attrs };
+    }
+
+    if (Array.isArray(normalized.content)) {
+      normalized.content = normalized.content.map(normalizeNode);
+    }
+
+    delete normalized.id;
+
+    return normalized;
+  }
 
   const normalizedBlocks = blocks.map((block) => {
     const isLegacyBlock =
@@ -78,41 +127,9 @@ export function normalizeArticleContent(content) {
       (block.type === "quote" && typeof block.text === "string") ||
       (block.type === "list" && Array.isArray(block.items));
 
-    const normalized = isLegacyBlock
-      ? convertLegacyBlock(block)
-      : {
-          ...block,
-          attrs: {
-            ...(block.attrs || {}),
-            id: block.attrs?.id || block.id || createId(),
-          },
-        };
+    const normalized = isLegacyBlock ? convertLegacyBlock(block) : block;
 
-    const candidateId = normalized.attrs?.id || normalized.id;
-
-    let uniqueId = candidateId;
-
-    if (!uniqueId || usedIds.has(uniqueId)) {
-      uniqueId = createId();
-
-      while (usedIds.has(uniqueId)) {
-        uniqueId = createId();
-      }
-    }
-
-    usedIds.add(uniqueId);
-
-    const result = {
-      ...normalized,
-      attrs: {
-        ...(normalized.attrs || {}),
-        id: uniqueId,
-      },
-    };
-
-    delete result.id;
-
-    return result;
+    return normalizeNode(normalized);
   });
 
   return {
@@ -121,6 +138,7 @@ export function normalizeArticleContent(content) {
     content: normalizedBlocks,
   };
 }
+
 export function stripEditorOnlyAttributes(document) {
   const copy = JSON.parse(JSON.stringify(document));
 

@@ -86,14 +86,18 @@ const BlockId = Extension.create({
           const usedIds = new Set();
           let changed = false;
 
-          newState.doc.forEach((node, position) => {
+          newState.doc.descendants((node, position) => {
             if (!blockTypes.includes(node.type.name)) {
               return;
             }
 
             let id = node.attrs.id;
 
-            if (typeof id !== "string" || !id || usedIds.has(id)) {
+            if (
+              typeof id !== "string" ||
+              !BLOCK_ID_UUID_PATTERN.test(id) ||
+              usedIds.has(id)
+            ) {
               id = globalThis.crypto.randomUUID();
 
               while (usedIds.has(id)) {
@@ -117,6 +121,9 @@ const BlockId = Extension.create({
     ];
   },
 });
+
+const BLOCK_ID_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function MediaImageView({ node, deleteNode }) {
   const { alt, caption, previewUrl, width, height } = node.attrs;
