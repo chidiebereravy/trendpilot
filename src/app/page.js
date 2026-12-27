@@ -60,7 +60,7 @@ const CATEGORY_ORDER = [
 
 function EditorialLabel({ children }) {
   return (
-    <span className="text-[10px] font-bold tracking-[0.18em] text-[#a78348] uppercase">
+    <span className="text-[10px] font-bold tracking-[0.18em] text-[#80602d] uppercase">
       {children}
     </span>
   );
@@ -79,7 +79,7 @@ function SectionHeading({
 
       <Link
         href={href}
-        className="inline-flex shrink-0 items-center gap-2 text-[11px] font-bold text-[#14243d] transition hover:text-[#a78348]"
+        className="inline-flex shrink-0 items-center gap-2 text-[11px] font-bold text-[#14243d] transition hover:text-[#80602d]"
       >
         {linkLabel}
         <ArrowRight size={14} />
@@ -126,7 +126,7 @@ function LeadStory({ article }) {
         <div className="absolute inset-0 bg-linear-to-t from-[#101d30]/65 via-transparent to-transparent" />
 
         {article.category && (
-          <span className="absolute bottom-5 left-5 bg-[#b99658] px-3 py-2 text-[9px] font-bold tracking-[0.15em] text-white uppercase">
+          <span className="absolute bottom-5 left-5 bg-[#80602d] px-3 py-2 text-[9px] font-bold tracking-[0.15em] text-white uppercase">
             {article.category.name}
           </span>
         )}
@@ -135,7 +135,7 @@ function LeadStory({ article }) {
       <div className="py-2 lg:py-5">
         <EditorialLabel>Latest lead story</EditorialLabel>
 
-        <h1 className="mt-4 font-serif text-3xl leading-[1.13] font-bold tracking-tight text-[#14243d] transition group-hover:text-[#a78348] sm:text-4xl lg:text-[2.65rem]">
+        <h1 className="mt-4 font-serif text-3xl leading-[1.13] font-bold tracking-tight text-[#14243d] transition group-hover:text-[#80602d] sm:text-4xl lg:text-[2.65rem]">
           <Link href={`/articles/${article.slug}`}>{article.title}</Link>
         </h1>
 
@@ -145,7 +145,7 @@ function LeadStory({ article }) {
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#e8e9ed] pt-5 text-[11px] text-gray-500">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#e8e9ed] pt-5 text-[11px] text-gray-600">
           <time dateTime={article.published_at}>
             {formatDate(article.published_at)}
           </time>
@@ -158,7 +158,7 @@ function LeadStory({ article }) {
 
         <Link
           href={`/articles/${article.slug}`}
-          className="mt-7 inline-flex items-center gap-2 border-b-2 border-[#b99658] pb-2 text-xs font-bold text-[#14243d] transition hover:text-[#a78348]"
+          className="mt-7 inline-flex items-center gap-2 border-b-2 border-[#b99658] pb-2 text-xs font-bold text-[#14243d] transition hover:text-[#80602d]"
         >
           Read the full story
           <ArrowUpRight size={15} />
@@ -186,19 +186,19 @@ function SupportingStory({ article }) {
         {article.category && (
           <Link
             href={article.categoryUrl || "/articles"}
-            className="text-[9px] font-bold tracking-[0.12em] text-[#a78348] uppercase"
+            className="text-[9px] font-bold tracking-[0.12em] text-[#80602d] uppercase"
           >
             {article.category.name}
           </Link>
         )}
 
-        <h3 className="mt-2 line-clamp-3 font-serif text-base leading-snug font-bold text-[#14243d] transition group-hover:text-[#a78348] sm:text-lg">
+        <h3 className="mt-2 line-clamp-3 font-serif text-base leading-snug font-bold text-[#14243d] transition group-hover:text-[#80602d] sm:text-lg">
           <Link href={`/articles/${article.slug}`}>{article.title}</Link>
         </h3>
 
         <time
           dateTime={article.published_at}
-          className="mt-2 block text-[10px] text-gray-400"
+          className="mt-2 block text-[10px] text-gray-600"
         >
           {formatDate(article.published_at)}
         </time>
@@ -225,13 +225,13 @@ function LatestStory({ article }) {
         {article.category && (
           <Link
             href={article.categoryUrl || "/articles"}
-            className="text-[9px] font-bold tracking-[0.15em] text-[#a78348] uppercase"
+            className="text-[9px] font-bold tracking-[0.15em] text-[#80602d] uppercase"
           >
             {article.category.name}
           </Link>
         )}
 
-        <h3 className="mt-2 font-serif text-xl leading-snug font-bold text-[#14243d] transition group-hover:text-[#a78348]">
+        <h3 className="mt-2 font-serif text-xl leading-snug font-bold text-[#14243d] transition group-hover:text-[#80602d]">
           <Link href={`/articles/${article.slug}`}>{article.title}</Link>
         </h3>
 
@@ -241,7 +241,7 @@ function LatestStory({ article }) {
           </p>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#e8e9ed] pt-3 text-[10px] text-gray-400">
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#e8e9ed] pt-3 text-[10px] text-gray-600">
           <time dateTime={article.published_at}>
             {formatDate(article.published_at)}
           </time>
@@ -383,7 +383,7 @@ async function HomepageContent() {
 
             <Link
               href="/articles"
-              className="text-[10px] font-bold text-[#14243d] transition hover:text-[#a78348]"
+              className="text-[10px] font-bold text-[#14243d] transition hover:text-[#80602d]"
             >
               All articles →
             </Link>
@@ -444,18 +444,18 @@ async function HomepageContent() {
                   className="group flex items-center justify-between border-b border-[#e8e9ed] px-3 py-5 transition hover:bg-white sm:nth-[n+5]:border-b-0 lg:nth-[n+4]:border-b-0"
                 >
                   <div className="flex items-center gap-4">
-                    <span className="font-serif text-2xl text-[#c4b18e]">
+                    <span className="font-serif text-2xl text-[#80602d]">
                       {String(index + 1).padStart(2, "0")}
                     </span>
 
-                    <span className="font-serif text-lg font-bold text-[#14243d] transition group-hover:text-[#a78348]">
+                    <span className="font-serif text-lg font-bold text-[#14243d] transition group-hover:text-[#80602d]">
                       {category.name}
                     </span>
                   </div>
 
                   <ArrowUpRight
                     size={17}
-                    className="text-gray-400 transition group-hover:text-[#a78348]"
+                    className="text-gray-600 transition group-hover:text-[#80602d]"
                   />
                 </Link>
               ))}

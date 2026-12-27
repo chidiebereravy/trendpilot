@@ -73,7 +73,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-12 border-t border-white/10 pt-6">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-400">
             © TrendPilot. All rights reserved.
           </p>
         </div>
