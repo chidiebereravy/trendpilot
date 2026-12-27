@@ -102,6 +102,7 @@ function ArticleImage({ article, sizes, priority = false }) {
       fill
       priority={priority}
       sizes={sizes}
+      unoptimized
       className="object-cover transition duration-700 group-hover:scale-105"
     />
   );
