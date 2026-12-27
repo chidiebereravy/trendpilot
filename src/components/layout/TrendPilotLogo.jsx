@@ -1,27 +1,29 @@
 import Image from "next/image";
 
-export default function TrendPilotLogo({ isText = true, className = "" }) {
+export default function TrendPilotLogo({
+  isText = true,
+  className = "",
+  priority = false,
+}) {
+  const logo = isText
+    ? {
+        src: "/images/trendpilot-background-2.png",
+        alt: "TrendPilot",
+      }
+    : {
+        src: "/images/trendpilot-background-1.png",
+        alt: "TrendPilot",
+      };
+
   return (
-    <div className={`inline-flex items-center ${className}`}>
-      {isText ? (
-        <Image
-          src="/images/trendpilot-background-2.png"
-          alt="TrendPilot"
-          width={240}
-          height={160}
-          priority
-          className="h-18 w-18 object-contain md:w-48"
-        />
-      ) : (
-        <Image
-          src="/images/trendpilot-background-1.png"
-          alt="TrendPilot"
-          width={64}
-          height={64}
-          priority
-          className="h-10 w-10 object-contain sm:h-12 sm:w-12"
-        />
-      )}
-    </div>
+    <Image
+      src={logo.src}
+      alt={logo.alt}
+      width={100}
+      height={80}
+      priority={priority}
+      sizes={isText ? "(max-width: 240px) 80px, 120px" : "48px"}
+      className={`block h-auto w-full object-contain ${className}`}
+    />
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Search } from "lucide-react";
+import { LogOut, Search, Menu, X } from "lucide-react";
 
 import { useAuthSession, useLogout } from "@/features/auth/hooks/useAuth";
 import TrendPilotLogo from "./TrendPilotLogo";
@@ -21,10 +21,7 @@ const navigation = [
 ];
 
 function isActiveLink(pathname, href) {
-  if (href === "/") {
-    return pathname === "/";
-  }
-
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -48,7 +45,7 @@ function AuthLinks({ session, onNavigate, onLogout, logoutPending }) {
           type="button"
           onClick={onLogout}
           disabled={logoutPending}
-          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm border border-[#dfe2e8] px-4 py-2.5 text-xs font-semibold text-[#26354a] transition hover:border-[#b99658] hover:text-[#98743d] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex cursor-pointer items-center justify-center gap-2 border border-[#dfe2e8] px-4 py-2.5 text-xs font-semibold text-[#26354a] transition hover:border-[#b99658] hover:text-[#98743d] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <LogOut size={15} aria-hidden="true" />
           {logoutPending ? "Signing out..." : "Sign out"}
@@ -62,7 +59,7 @@ function AuthLinks({ session, onNavigate, onLogout, logoutPending }) {
       <Link
         href="/auth/login"
         onClick={onNavigate}
-        className="rounded-sm border border-[#dfe2e8] px-4 py-2.5 text-center text-xs font-semibold text-[#26354a] transition hover:border-[#b99658] hover:text-[#98743d]"
+        className="border border-[#dfe2e8] px-4 py-2.5 text-center text-xs font-semibold text-[#26354a] transition hover:border-[#b99658] hover:text-[#98743d]"
       >
         Sign in
       </Link>
@@ -70,7 +67,7 @@ function AuthLinks({ session, onNavigate, onLogout, logoutPending }) {
       <Link
         href="/auth/register"
         onClick={onNavigate}
-        className="rounded-sm bg-[#14243d] px-4 py-2.5 text-center text-xs font-semibold !text-white transition hover:bg-[#203653]"
+        className="bg-[#14243d] px-4 py-2.5 text-center text-xs font-semibold !text-white transition hover:bg-[#203653]"
       >
         Create account
       </Link>
@@ -78,7 +75,7 @@ function AuthLinks({ session, onNavigate, onLogout, logoutPending }) {
   );
 }
 
-function NavigationLink({ item, pathname, mobile = false, onClick }) {
+function NavigationLink({ item, pathname, onClick }) {
   const active = isActiveLink(pathname, item.href);
 
   return (
@@ -86,13 +83,11 @@ function NavigationLink({ item, pathname, mobile = false, onClick }) {
       href={item.href}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={
-        mobile
-          ? active
-            ? "rounded-md bg-[#f5f1e8] px-3 py-3 text-sm font-bold text-[#98743d] ring-1 ring-[#d5b77e]/30"
-            : "rounded-md px-3 py-3 text-sm font-semibold text-[#4b5563] transition-colors duration-200 hover:bg-[#f7f8fa] hover:text-[#98743d]"
-          : `nav-link ${active ? "active" : ""}`
-      }
+      className={`relative py-4 text-[10px] font-bold tracking-[0.12em] whitespace-nowrap uppercase transition-colors ${
+        active
+          ? "text-[#98743d] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#b99658]"
+          : "text-[#4b5563] hover:text-[#98743d]"
+      }`}
     >
       {item.label}
     </Link>
@@ -137,147 +132,151 @@ export default function SiteHeader() {
     });
   }
 
-  if (pathname.includes("/auth")) {
-    return null;
-  }
+  if (pathname.includes("/auth")) return null;
 
   return (
-    <header className="site-header sticky top-0 z-50">
+    <header className="site-header sticky top-0 z-50 bg-white">
+      {/* Publication information strip */}
+      <div className="bg-[#14243d] text-white">
+        <div className="container-main flex min-h-9 items-center justify-between gap-4">
+          <p className="text-[9px] font-semibold tracking-[0.14em] text-white/80 uppercase">
+            Independent ideas. Meaningful perspectives.
+          </p>
+
+          <div className="hidden items-center gap-5 sm:flex">
+            <Link
+              href="/about"
+              className="text-[9px] font-semibold tracking-[0.12em] text-[#d5b77e] uppercase transition hover:text-white"
+            >
+              About
+            </Link>
+
+            <Link
+              href="/newsletter"
+              className="text-[9px] font-semibold tracking-[0.12em] text-[#d5b77e] uppercase transition hover:text-white"
+            >
+              Newsletter
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Publication masthead */}
       <div className="container-main">
-        <div className="flex min-h-[76px] items-center justify-between gap-4">
-          {/* Brand */}
+        <div className="relative flex min-h-[112px] items-center justify-center border-b border-[#e8e9ed] py-4">
           <Link
             href="/"
-            className="brand shrink-0"
             aria-label="TrendPilot homepage"
             onClick={closeMenu}
+            className="block"
           >
-            <TrendPilotLogo />
+            <TrendPilotLogo priority />
           </Link>
 
-          {/* Desktop navigation */}
-          <nav
-            aria-label="Main navigation"
-            className="hidden items-center gap-5 xl:flex"
-          >
-            {navigation.map((item) => (
-              <NavigationLink key={item.href} item={item} pathname={pathname} />
-            ))}
-          </nav>
-
-          {/* Header actions */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="absolute right-0 flex items-center gap-2 sm:gap-3">
             <Link
               href="/search"
               aria-label="Search articles"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 text-gray-600 transition hover:border-[#b99658] hover:text-[#b99658]"
+              className="flex h-10 w-10 items-center justify-center border border-[#e8e9ed] text-[#14243d] transition hover:border-[#b99658] hover:text-[#98743d]"
             >
               <Search size={18} aria-hidden="true" />
             </Link>
 
             <Link
               href="/newsletter"
-              className="hidden rounded-sm bg-[#14243d] px-4 py-3 text-xs font-semibold !text-white transition hover:bg-[#203653] sm:block"
+              className="hidden bg-[#14243d] px-4 py-3 text-[10px] font-bold tracking-[0.08em] !text-white uppercase transition hover:bg-[#203653] sm:block"
             >
               Subscribe
             </Link>
-
-            <div className="hidden items-center gap-3 xl:flex">
-              <AuthLinks
-                session={session}
-                onNavigate={closeMenu}
-                onLogout={handleLogout}
-                logoutPending={logout.isPending}
-              />
-            </div>
-
-            {/* Mobile menu toggle */}
-            <button
-              type="button"
-              aria-label={
-                menuOpen ? "Close navigation menu" : "Open navigation menu"
-              }
-              aria-expanded={menuOpen}
-              aria-controls="mobile-navigation"
-              onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-[#14243d] transition-colors duration-200 hover:border-[#b99658] hover:text-[#98743d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b99658] xl:hidden"
-            >
-              <span className="relative block h-5 w-5" aria-hidden="true">
-                <span
-                  className={`absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 rounded-full bg-current transition-transform duration-300 ease-in-out ${
-                    menuOpen ? "rotate-45" : "-translate-y-[7px]"
-                  }`}
-                />
-
-                <span
-                  className={`absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 rounded-full bg-current transition-opacity duration-200 ease-in-out ${
-                    menuOpen ? "opacity-0" : "opacity-100"
-                  }`}
-                />
-
-                <span
-                  className={`absolute top-1/2 left-0 h-0.5 w-5 -translate-y-1/2 rounded-full bg-current transition-transform duration-300 ease-in-out ${
-                    menuOpen ? "-rotate-45" : "translate-y-[7px]"
-                  }`}
-                />
-              </span>
-            </button>
           </div>
+
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="absolute left-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-[#e8e9ed] text-[#14243d] transition hover:border-[#b99658] xl:hidden"
+          >
+            {menuOpen ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <Menu size={20} aria-hidden="true" />
+            )}
+          </button>
         </div>
+      </div>
 
-        {/* Mobile navigation overlay */}
-        <div
-          id="mobile-navigation"
-          aria-hidden={!menuOpen}
-          inert={!menuOpen}
-          className={`absolute inset-x-0 top-full z-50 w-full overflow-hidden border-t border-gray-100 bg-white shadow-xl transition-[max-height,opacity,transform] duration-300 ease-in-out xl:hidden ${
-            menuOpen
-              ? "max-h-[620px] translate-y-0 py-4 opacity-100"
-              : "pointer-events-none max-h-0 -translate-y-2 py-0 opacity-0"
-          }`}
+      {/* Desktop category navigation */}
+      <div className="hidden border-b border-[#dedede] xl:block">
+        <nav
+          aria-label="Main navigation"
+          className="container-main flex items-center justify-between gap-5"
         >
-          <div className="container-main">
-            <nav
-              aria-label="Mobile navigation"
-              className="grid grid-cols-2 gap-x-5 gap-y-1 sm:grid-cols-3"
-            >
-              {navigation.map((item) => (
-                <NavigationLink
-                  key={item.href}
-                  item={item}
-                  pathname={pathname}
-                  onClick={closeMenu}
-                  mobile
-                />
-              ))}
-            </nav>
+          {navigation.map((item) => (
+            <NavigationLink key={item.href} item={item} pathname={pathname} />
+          ))}
 
-            <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex gap-3 sm:hidden">
-                <Link
-                  href="/newsletter"
-                  onClick={closeMenu}
-                  className="flex-1 rounded-sm bg-[#14243d] px-4 py-3 text-center text-xs font-semibold !text-white transition hover:bg-[#203653]"
-                >
-                  Subscribe
-                </Link>
+          <AuthLinks
+            session={session}
+            onNavigate={closeMenu}
+            onLogout={handleLogout}
+            logoutPending={logout.isPending}
+          />
+        </nav>
+      </div>
 
-                <Link
-                  href="/search"
-                  onClick={closeMenu}
-                  className="flex-1 rounded-sm border border-[#dfe2e8] px-4 py-3 text-center text-xs font-semibold text-[#26354a] transition hover:border-[#b99658]"
-                >
-                  Search
-                </Link>
-              </div>
-
-              <AuthLinks
-                session={session}
-                onNavigate={closeMenu}
-                onLogout={handleLogout}
-                logoutPending={logout.isPending}
+      {/* Mobile and tablet navigation */}
+      <div
+        id="mobile-navigation"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+        className={`absolute inset-x-0 top-full z-50 overflow-hidden border-t border-[#e8e9ed] bg-white shadow-xl transition-[max-height,opacity,transform] duration-300 xl:hidden ${
+          menuOpen
+            ? "max-h-[700px] translate-y-0 opacity-100"
+            : "pointer-events-none max-h-0 -translate-y-2 opacity-0"
+        }`}
+      >
+        <div className="container-main py-5">
+          <nav
+            aria-label="Mobile navigation"
+            className="grid grid-cols-2 gap-1 sm:grid-cols-3"
+          >
+            {navigation.map((item) => (
+              <NavigationLink
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                onClick={closeMenu}
               />
+            ))}
+          </nav>
+
+          <div className="mt-4 flex flex-col gap-3 border-t border-[#e8e9ed] pt-4">
+            <div className="flex gap-3 sm:hidden">
+              <Link
+                href="/newsletter"
+                onClick={closeMenu}
+                className="flex-1 bg-[#14243d] px-4 py-3 text-center text-xs font-bold !text-white"
+              >
+                Subscribe
+              </Link>
+
+              <Link
+                href="/search"
+                onClick={closeMenu}
+                className="flex-1 border border-[#dfe2e8] px-4 py-3 text-center text-xs font-bold text-[#26354a]"
+              >
+                Search
+              </Link>
             </div>
+
+            <AuthLinks
+              session={session}
+              onNavigate={closeMenu}
+              onLogout={handleLogout}
+              logoutPending={logout.isPending}
+            />
           </div>
         </div>
       </div>
