@@ -5,6 +5,8 @@ import { ArrowRight, ArrowUpRight, BookOpen, Clock3, Mail } from "lucide-react";
 
 import AdPlacement from "@/components/advertising/AdPlacement";
 import {
+  getCategoryDescendantMicroIds,
+  getCategoryUrl,
   getPublishedArticles,
   getPublishedCategories,
 } from "@/lib/public-content";
@@ -253,6 +255,26 @@ function LatestStory({ article }) {
   );
 }
 
+function CategoryStoriesSection({ category, articles, categories }) {
+  if (!articles.length) return null;
+
+  const categoryUrl = getCategoryUrl(category, categories);
+
+  return (
+    <section className="container-main py-9 sm:py-12">
+      <SectionHeading href={categoryUrl} linkLabel="View all">
+        {category.name}
+      </SectionHeading>
+
+      <div className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+        {articles.map((article) => (
+          <LatestStory key={article.id} article={article} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function EditorialSidebar({ articles }) {
   return (
     <aside className="border-t border-[#dedede] pt-6 lg:border-t-0 lg:border-l lg:border-[#dedede] lg:pt-0 lg:pl-7">
@@ -356,10 +378,7 @@ function HomepageFallback() {
 }
 
 async function HomepageContent() {
-  const [articles, allCategories] = await Promise.all([
-    getPublishedArticles({ limit: 12 }),
-    getPublishedCategories(),
-  ]);
+  const allCategories = await getPublishedCategories();
 
   const categories = allCategories
     .filter(
@@ -369,6 +388,33 @@ async function HomepageContent() {
     .sort(
       (a, b) => CATEGORY_ORDER.indexOf(a.slug) - CATEGORY_ORDER.indexOf(b.slug),
     );
+
+  const [articles, categorySections] = await Promise.all([
+    getPublishedArticles({
+      limit: 16,
+      categories: allCategories,
+    }),
+
+    Promise.all(
+      categories.map(async (category) => {
+        const categoryIds = getCategoryDescendantMicroIds(
+          category,
+          allCategories,
+        );
+
+        const categoryArticles = await getPublishedArticles({
+          limit: 4,
+          categoryIds,
+          categories: allCategories,
+        });
+
+        return {
+          category,
+          articles: categoryArticles,
+        };
+      }),
+    ),
+  ]);
 
   const leadArticle = articles[0] || null;
   const supportingArticles = articles.slice(1, 5);
@@ -430,38 +476,14 @@ async function HomepageContent() {
           </section>
         )}
 
-        <section className="border-y border-[#e8e9ed] bg-[#fcfbf9]">
-          <div className="container-main py-10 sm:py-12">
-            <SectionHeading href="/articles" linkLabel="Browse all">
-              Explore our topics
-            </SectionHeading>
-
-            <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
-              {categories.map((category, index) => (
-                <Link
-                  key={category.id}
-                  href={`/category/${category.slug}`}
-                  className="group flex items-center justify-between border-b border-[#e8e9ed] px-3 py-5 transition hover:bg-white sm:nth-[n+5]:border-b-0 lg:nth-[n+4]:border-b-0"
-                >
-                  <div className="flex items-center gap-4">
-                    <span className="font-serif text-2xl text-[#80602d]">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <span className="font-serif text-lg font-bold text-[#14243d] transition group-hover:text-[#80602d]">
-                      {category.name}
-                    </span>
-                  </div>
-
-                  <ArrowUpRight
-                    size={17}
-                    className="text-gray-600 transition group-hover:text-[#80602d]"
-                  />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        {categorySections.map(({ category, articles: categoryArticles }) => (
+          <CategoryStoriesSection
+            key={category.id}
+            category={category}
+            articles={categoryArticles}
+            categories={allCategories}
+          />
+        ))}
 
         <NewsletterSection />
       </div>

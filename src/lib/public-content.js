@@ -245,7 +245,11 @@ export function getCategoryDescendantMicroIds(category, categories) {
     .map((item) => item.id);
 }
 
-export async function getPublishedArticles({ limit = 12, categoryIds } = {}) {
+export async function getPublishedArticles({
+  limit = 12,
+  categoryIds,
+  categories: suppliedCategories,
+} = {}) {
   await connection();
   const supabase = await createSupabaseServerClient();
 
@@ -275,7 +279,9 @@ export async function getPublishedArticles({ limit = 12, categoryIds } = {}) {
   const articles = data || [];
   if (!articles.length) return [];
 
-  const categories = await getPublishedCategories();
+  const categories = Array.isArray(suppliedCategories)
+    ? suppliedCategories
+    : await getPublishedCategories();
 
   const categoryMap = new Map(
     categories.map((category) => [category.id, category]),
