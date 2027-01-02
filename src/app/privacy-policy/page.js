@@ -158,9 +158,12 @@ const sections = [
         <p>
           For the purposes of the General Data Protection Regulation (GDPR),
           Trendpilot is the controller of the personal data we collect through
-          the Service. You can reach our data protection contact at
-          chidiebereravy@gmail.com with any question about how we process your
-          personal data or to exercise your rights.
+          the Service. You can reach our data protection contact at using the{" "}
+          <Link href="/contact" className="!text-[#b99658]">
+            contact form{" "}
+          </Link>
+          with any question about how we process your personal data or to
+          exercise your rights.
         </p>
       </>
     ),
@@ -677,54 +680,8 @@ const sections = [
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-[#f8f7f4]">
-      <header
-        className="relative flex min-h-[360px] items-center overflow-hidden bg-[#101d30] bg-cover bg-center px-6 py-20 text-white sm:min-h-[420px] sm:py-24"
-        style={{
-          backgroundImage: `
-      linear-gradient(
-        90deg,
-        rgba(16, 29, 48, 0.96) 0%,
-        rgba(16, 29, 48, 0.86) 45%,
-        rgba(16, 29, 48, 0.52) 100%
-      ),
-      url('/images/privacy-data-protection.png')
-    `,
-          backgroundPosition: "center 45%",
-          backgroundSize: "cover",
-        }}
-      >
-        <div className="relative mx-auto w-full max-w-4xl">
-          <p className="mb-5 text-xs font-semibold tracking-[0.25em] text-[#d5b77e] uppercase">
-            Your privacy matters
-          </p>
-
-          <h1 className="max-w-3xl font-serif text-5xl leading-tight font-semibold tracking-tight text-white sm:text-6xl">
-            Privacy Policy
-          </h1>
-
-          <p className="mt-6 max-w-2xl text-base leading-8 text-white/80 sm:text-lg">
-            This policy explains what personal information TrendPilot collects,
-            why we use it and the choices available to you when using our
-            website.
-          </p>
-
-          <p className="mt-6 text-sm font-medium text-white/65">
-            Effective date: 25 November 2026
-          </p>
-        </div>
-      </header>
-
       <section className="px-6 py-14 sm:py-20">
         <div className="mx-auto max-w-4xl">
-          <div className="mb-10 rounded-xl border border-[#e7e1d6] bg-white p-6 sm:p-8">
-            <p className="text-sm leading-7 text-[#536071]">
-              This Privacy Policy is intended to explain TrendPilot&apos;s
-              current data practices in clear language. It should be reviewed
-              and updated whenever the website&apos;s features, service
-              providers or data practices change.
-            </p>
-          </div>
-
           <div className="space-y-10">
             {sections.map((section) => (
               <section

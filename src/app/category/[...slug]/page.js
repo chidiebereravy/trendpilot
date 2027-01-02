@@ -1,12 +1,13 @@
+import Image from "next/image";
 import { ArrowRight, BookOpen, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Fragment, Suspense } from "react";
-import { getPublicSeoSettings } from "@/lib/seo-settings";
 
 import ArticleCard from "@/components/articles/ArticleCard";
 import AdPlacement from "@/components/advertising/AdPlacement";
+import { getPublicSeoSettings } from "@/lib/seo-settings";
 import {
   getCategoryDescendantMicroIds,
   getCategoryUrl,
@@ -111,11 +112,9 @@ export async function generateMetadata({ params, searchParams }) {
   return {
     title,
     description,
-
     alternates: {
       canonical,
     },
-
     robots: {
       index: settings.search_indexing_enabled,
       follow: true,
@@ -128,7 +127,6 @@ export async function generateMetadata({ params, searchParams }) {
       siteName: settings.site_name,
       ...(socialImages ? { images: socialImages } : {}),
     },
-
     twitter: {
       card: socialImages ? "summary_large_image" : "summary",
       title,
@@ -139,24 +137,29 @@ export async function generateMetadata({ params, searchParams }) {
 }
 
 function CategoryCard({ category, categories }) {
+  const levelLabel =
+    category.level === "micro"
+      ? "Micro niche"
+      : category.level === "subcategory"
+        ? "Subcategory"
+        : "Broad niche";
+
   return (
     <Link
       href={getCategoryUrl(category, categories)}
-      className="group flex items-center justify-between border border-[#e9e6df] bg-white p-5 transition hover:border-[#b99658] hover:shadow-sm"
+      className="group flex min-h-28 items-center justify-between gap-5 border border-[#e9e6df] bg-white px-5 py-5 transition duration-300 hover:border-[#b99658] hover:shadow-md"
     >
       <div>
-        <span className="mb-2 block text-[10px] font-semibold tracking-[0.2em] text-[#b18a4a] uppercase">
-          {category.level === "micro"
-            ? "Micro niche"
-            : category.level === "subcategory"
-              ? "Subcategory"
-              : "Broad niche"}
+        <span className="mb-2 block text-[10px] font-semibold tracking-[0.18em] text-[#80602d] uppercase">
+          {levelLabel}
         </span>
 
-        <h2 className="font-serif text-xl text-[#14243d]">{category.name}</h2>
+        <h3 className="font-serif text-lg text-[#14243d] transition group-hover:text-[#80602d] sm:text-xl">
+          {category.name}
+        </h3>
 
         {category.description && (
-          <p className="mt-2 max-w-lg text-sm leading-6 text-[#737987]">
+          <p className="mt-2 line-clamp-2 max-w-lg text-sm leading-6 text-[#737987]">
             {category.description}
           </p>
         )}
@@ -167,6 +170,109 @@ function CategoryCard({ category, categories }) {
         className="shrink-0 text-[#b99658] transition group-hover:translate-x-1"
       />
     </Link>
+  );
+}
+
+function FeaturedLeadStory({ article }) {
+  return (
+    <article className="group grid overflow-hidden border border-[#e9e6df] bg-white lg:grid-cols-[1.2fr_0.8fr]">
+      <Link
+        href={`/articles/${article.slug}`}
+        aria-label={`Read ${article.title}`}
+        className="relative block min-h-64 overflow-hidden bg-[#e9e6df] sm:min-h-80 lg:min-h-[410px]"
+      >
+        {article.imageUrl ? (
+          <Image
+            src={article.imageUrl}
+            alt={article.title}
+            fill
+            unoptimized
+            priority
+            sizes="(max-width: 1024px) 100vw, 60vw"
+            className="object-cover transition duration-700 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-linear-to-br from-[#14243d] via-[#263d5c] to-[#80602d]" />
+        )}
+
+        <div className="absolute inset-0 bg-linear-to-t from-[#101d30]/35 to-transparent" />
+      </Link>
+
+      <div className="flex flex-col justify-center px-6 py-8 sm:px-9 sm:py-10 lg:px-10">
+        <span className="text-[10px] font-semibold tracking-[0.2em] text-[#80602d] uppercase">
+          Featured story
+        </span>
+
+        <h2 className="mt-4 font-serif text-3xl leading-tight tracking-tight text-[#14243d] sm:text-4xl">
+          <Link
+            href={`/articles/${article.slug}`}
+            className="transition hover:text-[#80602d]"
+          >
+            {article.title}
+          </Link>
+        </h2>
+
+        {article.excerptText && (
+          <p className="mt-5 line-clamp-4 text-sm leading-7 text-[#687080] sm:text-base">
+            {article.excerptText}
+          </p>
+        )}
+
+        <Link
+          href={`/articles/${article.slug}`}
+          className="mt-7 inline-flex w-fit items-center gap-2 border-b border-[#b99658] pb-2 text-xs font-semibold tracking-[0.08em] text-[#14243d] uppercase transition hover:text-[#80602d]"
+        >
+          Read the story
+          <ArrowRight size={15} />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function FeaturedSideStory({ article, number }) {
+  return (
+    <article className="group grid grid-cols-[112px_1fr] gap-4 border-b border-[#e9e6df] pb-5 last:border-b-0 last:pb-0 sm:grid-cols-[140px_1fr]">
+      <Link
+        href={`/articles/${article.slug}`}
+        aria-label={`Read ${article.title}`}
+        className="relative block min-h-28 overflow-hidden bg-[#e9e6df] sm:min-h-32"
+      >
+        {article.imageUrl ? (
+          <Image
+            src={article.imageUrl}
+            alt={article.title}
+            fill
+            unoptimized
+            sizes="140px"
+            className="object-cover transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-linear-to-br from-[#14243d] to-[#80602d]" />
+        )}
+      </Link>
+
+      <div className="flex flex-col justify-center">
+        <span className="text-[10px] font-semibold tracking-[0.16em] text-[#80602d] uppercase">
+          Supporting story {number}
+        </span>
+
+        <h3 className="mt-2 font-serif text-lg leading-snug text-[#14243d] sm:text-xl">
+          <Link
+            href={`/articles/${article.slug}`}
+            className="transition hover:text-[#80602d]"
+          >
+            {article.title}
+          </Link>
+        </h3>
+
+        {article.excerptText && (
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-[#737987] sm:text-sm">
+            {article.excerptText}
+          </p>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -230,27 +336,24 @@ async function CategoryContent({ params, searchParams }) {
         ? "Explore a subcategory"
         : "Explore a micro niche";
 
+  const featuredArticles = articles.slice(0, 3);
+  const remainingArticles = articles.slice(3);
+
   return (
-    <div className="min-h-screen bg-white">
-      <section
-        className="relative isolate overflow-hidden bg-[#101d30] bg-cover bg-center"
-        style={{
-          backgroundImage:
-            "linear-gradient(90deg, rgba(12, 25, 43, 0.97) 0%, rgba(12, 25, 43, 0.83) 58%, rgba(12, 25, 43, 0.48) 100%), url('/images/trendpilot-hero.webp')",
-        }}
-      >
-        <div className="container-main relative py-20 sm:py-24 lg:py-28">
+    <div className="min-h-screen bg-[#fcfbf9]">
+      <section className="border-b border-[#e9e6df] bg-white">
+        <div className="container-main py-12 sm:py-16 lg:py-20">
           <nav
             aria-label="Breadcrumb"
-            className="mb-8 flex flex-wrap items-center gap-2 text-xs text-white/65"
+            className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[#737987]"
           >
-            <Link href="/" className="transition hover:text-white">
+            <Link href="/" className="transition hover:text-[#80602d]">
               Home
             </Link>
 
             <ChevronRight size={13} />
 
-            <Link href="/articles" className="transition hover:text-white">
+            <Link href="/articles" className="transition hover:text-[#80602d]">
               Journal
             </Link>
 
@@ -259,7 +362,7 @@ async function CategoryContent({ params, searchParams }) {
                 <ChevronRight size={13} />
                 <Link
                   href={getCategoryUrl(item, categories)}
-                  className="transition hover:text-white"
+                  className="transition hover:text-[#80602d]"
                 >
                   {item.name}
                 </Link>
@@ -267,33 +370,34 @@ async function CategoryContent({ params, searchParams }) {
             ))}
           </nav>
 
-          <div className="max-w-3xl">
+          <div className="max-w-4xl">
             <div className="mb-5 flex items-center gap-3">
-              <span className="text-[10px] font-semibold tracking-[0.24em] text-[#d9b878] uppercase">
+              <span className="h-px w-9 bg-[#b99658]" />
+              <span className="text-[10px] font-semibold tracking-[0.24em] text-[#80602d] uppercase">
                 {levelLabel}
               </span>
             </div>
 
-            <h1 className="font-serif text-5xl leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 className="font-serif text-4xl leading-[1.08] tracking-tight text-[#14243d] sm:text-5xl lg:text-7xl">
               {category.name}
-              <span className="text-[#d9b878]">.</span>
+              <span className="text-[#b99658]">.</span>
             </h1>
 
-            <p className="mt-6 max-w-2xl text-sm leading-7 text-white/75 sm:text-base">
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#687080] sm:text-base">
               {category.description ||
                 `Discover useful knowledge, fresh perspectives and meaningful opportunities in ${category.name}.`}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-5 text-xs text-white/65">
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#e9e6df] pt-5 text-xs text-[#737987]">
               <span className="flex items-center gap-2">
-                <BookOpen size={15} />
+                <BookOpen size={15} className="text-[#80602d]" />
                 {totalArticles} published{" "}
                 {totalArticles === 1 ? "article" : "articles"}
               </span>
 
               {childCategories.length > 0 && (
                 <span>
-                  {childCategories.length}{" "}
+                  {childCategories.length} related{" "}
                   {childCategories.length === 1 ? "topic" : "topics"}
                 </span>
               )}
@@ -303,23 +407,24 @@ async function CategoryContent({ params, searchParams }) {
       </section>
 
       {childCategories.length > 0 && (
-        <section className="container-main py-14 sm:py-16">
-          <div className="mb-8">
-            <span className="text-[10px] font-semibold tracking-[0.2em] text-[#b18a4a] uppercase">
-              Explore further
-            </span>
+        <section className="container-main py-12 sm:py-14">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#e9e6df] pb-5">
+            <div>
+              <span className="text-[10px] font-semibold tracking-[0.2em] text-[#80602d] uppercase">
+                Explore further
+              </span>
 
-            <h2 className="editorial-heading mt-3 font-serif text-3xl text-[#14243d] sm:text-4xl">
-              Explore related topics
-            </h2>
+              <h2 className="editorial-heading mt-2 font-serif text-2xl text-[#14243d] sm:text-3xl">
+                Explore related topics
+              </h2>
+            </div>
 
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#737987]">
-              Browse the topics within {category.name} and discover more focused
-              areas of knowledge.
+            <p className="max-w-md text-sm leading-6 text-[#737987]">
+              Discover more focused areas within {category.name}.
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {childCategories.map((child) => (
               <CategoryCard
                 key={child.id}
@@ -331,30 +436,78 @@ async function CategoryContent({ params, searchParams }) {
         </section>
       )}
 
-      <section className="container-main pt-8 pb-20">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#e9e6df] pb-6">
+      {featuredArticles.length > 0 && (
+        <section className="border-y border-[#e9e6df] bg-white py-12 sm:py-16">
+          <div className="container-main">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#e9e6df] pb-6">
+              <div>
+                <span className="text-[10px] font-semibold tracking-[0.2em] text-[#80602d] uppercase">
+                  Editor&apos;s selection
+                </span>
+
+                <h2 className="editorial-heading mt-2 font-serif text-3xl text-[#14243d] sm:text-4xl">
+                  Featured stories
+                </h2>
+              </div>
+
+              <span className="text-xs text-[#737987]">
+                Selected from {category.name}
+              </span>
+            </div>
+
+            <div className="grid items-start gap-8 lg:grid-cols-[1.55fr_0.85fr]">
+              <FeaturedLeadStory article={featuredArticles[0]} />
+
+              {featuredArticles.length > 1 && (
+                <div className="flex flex-col border border-[#e9e6df] bg-[#fcfbf9] p-5 sm:p-6">
+                  <div className="mb-5 border-b border-[#e9e6df] pb-4">
+                    <span className="text-[10px] font-semibold tracking-[0.18em] text-[#80602d] uppercase">
+                      More to explore
+                    </span>
+                  </div>
+
+                  {featuredArticles.slice(1).map((article, index) => (
+                    <div key={article.id} className="py-5 first:pt-0 last:pb-0">
+                      <FeaturedSideStory article={article} number={index + 1} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="container-main py-12 sm:py-16">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-[#e9e6df] pb-6">
           <div>
-            <span className="text-[10px] font-semibold tracking-[0.2em] text-[#b18a4a] uppercase">
-              The TrendPilot journal
+            <span className="text-[10px] font-semibold tracking-[0.2em] text-[#80602d] uppercase">
+              Latest from the journal
             </span>
 
-            <h2 className="editorial-heading mt-3 font-serif text-3xl text-[#14243d] sm:text-4xl">
+            <h2 className="editorial-heading mt-2 font-serif text-3xl text-[#14243d] sm:text-4xl">
               Latest publications
             </h2>
+
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#737987]">
+              Fresh perspectives, practical insights and the latest stories in{" "}
+              {category.name}.
+            </p>
           </div>
 
-          <span className="text-xs text-[#737987]">
-            {totalArticles} {totalArticles === 1 ? "article" : "articles"}{" "}
-            available
-          </span>
+          <div className="flex items-center gap-2 text-xs text-[#737987]">
+            <BookOpen size={15} className="text-[#80602d]" />
+            Published {totalArticles === 1 ? "article" : "articles"}
+          </div>
         </div>
 
-        {articles.length > 0 ? (
-          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article, index) => (
+        {remainingArticles.length > 0 ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {remainingArticles.map((article, index) => (
               <Fragment key={article.id}>
                 <ArticleCard article={article} />
-                {index === 2 && articles.length > 3 && (
+
+                {index === 2 && remainingArticles.length > 3 && (
                   <div className="sm:col-span-2 lg:col-span-3">
                     <AdPlacement placementKey="category_feed" />
                   </div>
@@ -362,32 +515,32 @@ async function CategoryContent({ params, searchParams }) {
               </Fragment>
             ))}
           </div>
-        ) : (
-          <div className="border border-dashed border-[#e5e0d6] bg-[#fcfbf9] px-6 py-16 text-center">
+        ) : articles.length === 0 ? (
+          <div className="border border-dashed border-[#e5e0d6] bg-white px-6 py-16 text-center">
             <BookOpen
               size={30}
               className="mx-auto text-[#b99658]"
               strokeWidth={1.5}
             />
 
-            <h3 className="mt-5 font-semibold text-[#14243d]">
+            <h3 className="mt-5 font-serif text-xl text-[#14243d]">
               No published articles yet
             </h3>
 
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[#737987]">
               New stories in this topic will appear here as soon as they are
-              reviewed and published by the TrendPilot editorial team.
+              reviewed and published.
             </p>
 
             <Link
               href="/articles"
-              className="mt-6 inline-flex items-center gap-2 text-xs font-semibold text-[#14243d] transition hover:text-[#b18a4a]"
+              className="mt-6 inline-flex items-center gap-2 text-xs font-semibold text-[#14243d] transition hover:text-[#80602d]"
             >
               Explore all articles
               <ArrowRight size={15} />
             </Link>
           </div>
-        )}
+        ) : null}
 
         {totalPages > 1 && (
           <nav
@@ -401,7 +554,7 @@ async function CategoryContent({ params, searchParams }) {
                     ? `${categoryUrl}?page=${currentPage - 1}`
                     : categoryUrl
                 }
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#80602d]"
               >
                 <ArrowRight size={16} className="rotate-180" />
                 Previous
@@ -420,7 +573,7 @@ async function CategoryContent({ params, searchParams }) {
             {currentPage < totalPages ? (
               <Link
                 href={`${categoryUrl}?page=${currentPage + 1}`}
-                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#b18a4a]"
+                className="inline-flex items-center gap-2 text-sm font-medium text-[#14243d] transition hover:text-[#80602d]"
               >
                 Next
                 <ArrowRight size={16} />
@@ -440,13 +593,14 @@ async function CategoryContent({ params, searchParams }) {
 
 function CategoryLoading() {
   return (
-    <div className="min-h-screen animate-pulse bg-white">
-      <div className="h-[390px] bg-[#14243d]" />
-      <div className="container-main py-16">
+    <div className="min-h-screen animate-pulse bg-[#fcfbf9]">
+      <div className="h-[340px] bg-[#14243d]" />
+
+      <div className="container-main py-14">
         <div className="h-8 w-64 bg-[#eeeae3]" />
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <div className="h-28 bg-[#f4f2ee]" />
-          <div className="h-28 bg-[#f4f2ee]" />
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          <div className="h-72 bg-[#f0ede7]" />
+          <div className="h-72 bg-[#f0ede7]" />
         </div>
       </div>
     </div>
