@@ -18,27 +18,25 @@ export const metadata = {
 
 const sections = [
   {
-    title: "1. Who We Are",
+    title: "Introduction",
     content: (
       <>
         <p>
-          TrendPilot is an online publication and digital platform that provides
-          articles, insights and community features. It is operated by an
-          individual based in Nigeria.
-        </p>
-        <p>
-          For the purposes of applicable data protection laws, the individual
-          operating TrendPilot is responsible for personal information processed
-          through this website.
+          {`Trendpilot ("we," "us," or "our") operates
+          https://trendpilot-sandy.vercel.app/ (the "Service"). This Privacy
+          Policy explains how we collect, use, disclose, and safeguard your
+          information when you visit our Service. Please read this privacy
+          policy carefully. If you do not agree with the terms of this privacy
+          policy, please do not access the Service.`}
         </p>
       </>
     ),
   },
   {
-    title: "2. Personal Information We Collect",
+    title: "Information We Collect",
     content: (
       <>
-        <p>Depending on how you use TrendPilot, we may collect:</p>
+        <p>We may collect the following types of information:</p>
         <ul>
           <li>
             <strong>Account information:</strong> your display name, email
@@ -87,7 +85,7 @@ const sections = [
             browser family and click timestamp.
           </li>
           <li>
-            <strong>Affiliate conversion and commission information:</strong>
+            <strong>Affiliate conversion and commission information: </strong>
             where an affiliate partner or verified source provides it, we may
             receive transaction references, conversion values, currencies,
             conversion statuses and related commission records.
@@ -106,10 +104,13 @@ const sections = [
     ),
   },
   {
-    title: "3. How We Use Your Information",
+    title: "How We Use Your Information",
     content: (
       <>
-        <p>We use personal information for purposes such as:</p>
+        <p>
+          We may use the information we collect for various purposes, including
+          to:
+        </p>
         <ul>
           <li>Creating and maintaining user accounts.</li>
           <li>Providing access to articles and community features.</li>
@@ -140,7 +141,183 @@ const sections = [
     ),
   },
   {
-    title: "4. Legal Basis for Processing",
+    title: "Your Google Ad Choices",
+    content: (
+      <>
+        <p>
+          You can use Google Ads Settings to manage or turn off personalized
+          advertising from Google. Google Ads Settings (My Ad Center)
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Data Controller and Contact (GDPR)",
+    content: (
+      <>
+        <p>
+          For the purposes of the General Data Protection Regulation (GDPR),
+          Trendpilot is the controller of the personal data we collect through
+          the Service. You can reach our data protection contact at
+          chidiebereravy@gmail.com with any question about how we process your
+          personal data or to exercise your rights.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Legal Bases for Processing (GDPR)",
+    content: (
+      <>
+        <p>
+          If you are in the European Economic Area (EEA), we rely on the
+          following legal bases to process your personal data, depending on the
+          purpose:
+        </p>
+        <ul>
+          <li>
+            <strong>Consent:</strong> where you have given clear consent for us
+            to process your personal data for a specific purpose, such as
+            subscribing to our newsletter or accepting optional analytics.
+          </li>
+          <li>
+            <strong>Contract:</strong> where processing is necessary to provide
+            the Service you have requested or to take steps at your request
+            before entering into a contract.
+          </li>
+          <li>
+            <strong>Legitimate interests:</strong> where processing is necessary
+            for our legitimate interests, such as operating, securing, and
+            improving the Service, and those interests are not overridden by
+            your rights and interests.
+          </li>
+          <li>
+            <strong>Legal obligations:</strong> where we must process your data
+            to comply with the law, for example tax and accounting requirements.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Your Rights Under GDPR (European Users)",
+    content: (
+      <>
+        <p>
+          If you are a resident of the European Economic Area (EEA), you have
+          certain data protection rights under the GDPR. Trendpilot aims to take
+          reasonable steps to allow you to correct, amend, delete, or limit the
+          use of your personal data.
+        </p>
+        <p>You have the following rights:</p>
+        <ul>
+          <li>
+            <strong>Right to Access: </strong>You have the right to request
+            copies of your personal data.
+          </li>
+          <li>
+            <strong> Right to Rectification: </strong>You have the right to
+            request that we correct any information you believe is inaccurate or
+            complete information you believe is incomplete.
+          </li>
+          <li>
+            <strong>Right to Erasure: </strong> You have the right to request
+            that we erase your personal data, under certain conditions.
+          </li>
+          <li>
+            <strong>Right to Restriction of Processing: </strong>
+            You have the right to request that we restrict the processing of
+            your personal data, under certain conditions.
+          </li>
+          <li>
+            <strong>Right to Data Portability: </strong> You have the right to
+            request that we transfer the data we have collected to another
+            organization, or directly to you, under certain conditions.
+          </li>
+          <li>
+            <strong>Right to Object: </strong> You have the right to object to
+            our processing of your personal data, under certain conditions,
+            including processing based on legitimate interests and processing
+            for direct marketing.
+          </li>
+          <li>
+            <strong>Right to Withdraw Consent: </strong> Where we rely on your
+            consent, you can withdraw it at any time. Withdrawing consent does
+            not affect the lawfulness of processing carried out before you
+            withdrew it.
+          </li>
+          <li>
+            <strong>Right to Lodge a Complaint: </strong> You have the right to
+            lodge a complaint with a data protection supervisory authority, in
+            particular in the EEA member state where you live, work, or where
+            you believe an infringement took place.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Your Rights Under CCPA (California Residents)",
+    content: (
+      <>
+        <p>
+          If you are a California resident, the California Consumer Privacy Act
+          (CCPA) gives you the following rights where they apply:
+        </p>
+        <ul>
+          <li>
+            <strong>Know </strong>what personal information we collect, use and
+            disclose about you.
+          </li>
+          <li>
+            <strong>Delete </strong>personal information we collected from you,
+            subject to exceptions.
+          </li>
+          <li>
+            <strong>Correct </strong>inaccurate personal information we maintain
+            about you.
+          </li>
+          <li>
+            <strong>Opt out </strong>of the sale or sharing of your personal
+            information.
+          </li>
+          <li>
+            <strong>Limit </strong>certain uses and disclosures of sensitive
+            personal information.
+          </li>
+          <li>
+            <strong>Exercise these rights </strong>without discrimination.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "California Online Privacy Protection Act (CalOPPA)",
+    content: (
+      <>
+        <p>
+          In accordance with the California Online Privacy Protection Act
+          (CalOPPA):
+        </p>
+        <ul>
+          <li>
+            {`Our Privacy Policy link includes the word "Privacy" and can be
+            easily found on our home page.`}
+          </li>
+          <li>
+            Users will be notified of any privacy policy changes on this page.
+          </li>
+          <li>
+            Users can review and request changes to their personal information
+            by contacting us using the contact form
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: "Legal Basis for Processing",
     content: (
       <>
         <p>
@@ -180,7 +357,18 @@ const sections = [
     ),
   },
   {
-    title: "5. Newsletter and Email Communications",
+    title: "Sale or Sharing of Personal Information",
+    content: (
+      <>
+        <p>
+          In the past 12 months, we did not sell or share personal information
+          as those terms are defined by the CCPA.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Newsletter and Email Communications",
     content: (
       <>
         <p>
@@ -202,7 +390,7 @@ const sections = [
     ),
   },
   {
-    title: "6. Cookies and Similar Technologies",
+    title: "Cookies and Similar Technologies",
     content: (
       <>
         <p>
@@ -243,7 +431,7 @@ const sections = [
     ),
   },
   {
-    title: "7. Service Providers and Sharing",
+    title: "Service Providers and Sharing",
     content: (
       <>
         <p>
@@ -301,7 +489,7 @@ const sections = [
     ),
   },
   {
-    title: "8. Data Retention",
+    title: "Data Retention",
     content: (
       <>
         <p>
@@ -355,7 +543,7 @@ const sections = [
     ),
   },
   {
-    title: "9. Your Privacy Rights",
+    title: "Privacy Rights",
     content: (
       <>
         <p>
@@ -398,7 +586,7 @@ const sections = [
     ),
   },
   {
-    title: "10. Information Security",
+    title: "Information Security",
     content: (
       <p>
         We use reasonable technical and organizational measures intended to
@@ -409,19 +597,20 @@ const sections = [
     ),
   },
   {
-    title: "11. Children's Privacy",
+    title: "Children's Privacy (COPPA)",
     content: (
       <p>
-        TrendPilot is not intended to knowingly collect personal information
-        from children in circumstances where parental consent or other
-        safeguards are required by applicable law. If you believe a child has
-        provided personal information inappropriately, please contact us so that
-        we can review the matter.
+        {`Our Service does not address anyone under the age of 13 ("Children"). We
+        do not knowingly collect personally identifiable information from anyone
+        under the age of 13. If you are a parent or guardian and you are aware
+        that your child has provided us with personal data, please contact us. If we become aware that we have collected
+        personal data from children without verification of parental consent, we
+        take steps to remove that information from our servers.`}
       </p>
     ),
   },
   {
-    title: "12. Third-Party Websites",
+    title: "Third-Party Websites",
     content: (
       <>
         <p>
@@ -455,7 +644,7 @@ const sections = [
     ),
   },
   {
-    title: "13. Changes to This Policy",
+    title: "Changes to This Policy",
     content: (
       <p>
         We may update this Privacy Policy when our services, data practices or
@@ -466,7 +655,7 @@ const sections = [
     ),
   },
   {
-    title: "14. Contact and Privacy Requests",
+    title: "Privacy Requests",
     content: (
       <>
         <p>

@@ -24,25 +24,29 @@ export default async function AdPlacement({ placementKey }) {
     }
   }
 
+  const headline = advertisement.headline?.trim();
+  const callToActionText =
+    advertisement.callToActionText?.trim() || "Learn more";
+
+  if (!headline || !advertisement.href) return null;
+
   return (
     <aside
       aria-label="Advertisement"
       className="container-main py-8"
       data-ad-placement={placement.key}
     >
-      <div className="overflow-hidden border border-[#eeeae2] bg-[#fcfbf9]">
-        <div className="flex items-center justify-between border-b border-[#eeeae2] px-5 py-3">
-          <span className="text-[9px] font-bold tracking-[0.2em] text-[#a78348] uppercase">
-            {advertisement.disclosureLabel}
+      <div className="overflow-hidden border border-[#e8e4dc] bg-[#f8f7f4]">
+        <div className="border-b border-[#e8e4dc] px-5 py-3">
+          <span className="text-[10px] font-bold tracking-[0.16em] text-[#80602d] uppercase">
+            Advertisement
           </span>
-
-          <span className="text-[10px] text-gray-400">Sponsored content</span>
         </div>
 
         <div className="grid gap-5 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8 sm:p-7">
           <div className="min-w-0">
             <h2 className="text-xl leading-snug font-bold tracking-tight text-[#14243d] sm:text-2xl">
-              {advertisement.headline}
+              {headline}
             </h2>
 
             {advertisement.description && (
@@ -54,9 +58,9 @@ export default async function AdPlacement({ placementKey }) {
             <Link
               href={advertisement.href}
               rel="sponsored nofollow"
-              className="mt-5 inline-flex items-center justify-center rounded-xs bg-[#14243d] px-6 py-3 text-xs font-bold !text-white transition hover:bg-[#263e59]"
+              className="mt-5 inline-flex items-center justify-center rounded-xs bg-[#14243d] px-6 py-3 text-xs font-bold !text-white transition-colors hover:bg-[#263e59] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14243d]"
             >
-              {advertisement.callToActionText}
+              {callToActionText}
             </Link>
           </div>
 

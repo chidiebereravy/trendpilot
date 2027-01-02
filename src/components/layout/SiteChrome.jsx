@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import Script from "next/script";
 
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -18,11 +19,14 @@ function SiteChromeContent({ children }) {
 
   return (
     <>
-      <script
+      <Script
+        id="google-adsense"
         async
         crossOrigin="anonymous"
+        strategy="afterInteractive"
         src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4221836327334303"
       />
+
       <SiteHeader />
       <main>{children}</main>
       <SiteFooter />

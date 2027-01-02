@@ -293,6 +293,7 @@ function renderNode(node, key) {
                 : 1000
             }
             sizes="(max-width: 768px) 100vw, 768px"
+            unoptimized
             className="h-auto max-h-[650px] w-full rounded-sm object-contain"
           />
 

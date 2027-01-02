@@ -281,7 +281,7 @@ function EditorialSidebar({ articles }) {
       <EditorialLabel>From the journal</EditorialLabel>
 
       <h2 className="mt-3 font-serif text-2xl font-bold text-[#14243d]">
-        More to explore
+        Latest stories
       </h2>
 
       <div className="mt-6">
@@ -456,7 +456,7 @@ async function HomepageContent() {
 
         {latestArticles.length > 0 && (
           <section className="container-main py-9 sm:py-12">
-            <SectionHeading>Latest stories</SectionHeading>
+            <SectionHeading>More to explore</SectionHeading>
 
             <div className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
               {latestArticles.map((article) => (
